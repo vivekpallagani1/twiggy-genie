@@ -68,6 +68,7 @@ class TestConfigValidation(unittest.TestCase):
             environment="production",
             jwt_secret_key="x" * 48,
             database_url=raw_url,
+            llm_provider="gemini",
         )
         self.assertEqual(settings.sqlalchemy_database_url, raw_url)
         self.assertEqual(

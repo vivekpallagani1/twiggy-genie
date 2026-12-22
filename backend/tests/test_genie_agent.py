@@ -128,7 +128,7 @@ def _create_web_user(client: TestClient, *, diet: str = "veg", allergens: list[s
 def test_gemini_schema_conversion_and_missing_key_handling(
     live_server: tuple[str, TestClient], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _base_url, client = live_server
+    base_url, client = live_server
     # Missing API key raises 503 PROVIDER_UNAVAILABLE cleanly
     with pytest.raises(AppError) as exc:
         GeminiProvider(settings=Settings(gemini_api_key=""))
@@ -158,7 +158,9 @@ def test_gemini_schema_conversion_and_missing_key_handling(
     # Test API returns 503 when GEMINI_API_KEY is unset
     headers, _ = _create_web_user(client)
     sess = client.post("/api/genie/sessions", headers=headers, json={"title": "Test"}).json()
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
     monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("AGENT_MCP_BASE_URL", base_url)
     get_settings.cache_clear()
     try:
         msg_resp = client.post(
@@ -169,7 +171,9 @@ def test_gemini_schema_conversion_and_missing_key_handling(
         assert msg_resp.status_code == 503
         assert msg_resp.json()["error"]["code"] == "PROVIDER_UNAVAILABLE"
     finally:
+        monkeypatch.delenv("LLM_PROVIDER", raising=False)
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.delenv("AGENT_MCP_BASE_URL", raising=False)
         get_settings.cache_clear()
 
 
