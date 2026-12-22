@@ -4,13 +4,15 @@
 
 ## 1. Verified Free-Tier & Compatibility Notes (Checked Dec 22, 2026)
 - **PostgreSQL 16 (Neon)**: Free tier supports PostgreSQL 16 over SSL (`sslmode=require`), **1 GB** storage per project, **100 CU-hours/month** compute (autoscales up to 2 CU), and scales to zero after 5 minutes of inactivity. Use the direct (non-pooler) endpoint for `alembic upgrade head` and pooled/direct SSL connection for runtime.
-- **Backend + `/mcp` (Render Web Service)**: Free tier supports custom `Dockerfile` / Python 3.12 with **750 free instance hours/month**; spins down after **15 minutes** of inactivity (~1-minute cold start) and has an ephemeral filesystem. `backend/Dockerfile` binds to `--port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'` and `Settings` auto-binds `agent_mcp_base_url` to `http://127.0.0.1:${PORT}` when `PORT` is set.
+- **Backend + `/mcp` (Render Web Service)**: Free tier supports custom `Dockerfile` / Python 3.12 with **750 free instance hours/month**; spins down after **15 minutes** of inactivity (~1-minute cold start) and has an ephemeral filesystem. Render **must** use the **repository root** as the Docker build context and `backend/Dockerfile` as the Dockerfile path (because `backend/Dockerfile` copies `backend/requirements.txt`, `data/`, `evals/`, and `backend/`). `backend/Dockerfile` binds to `--port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=${FORWARDED_ALLOW_IPS:-127.0.0.1}`, and `Settings` auto-binds `agent_mcp_base_url` to `http://127.0.0.1:${PORT}` when `PORT` is set.
 - **Frontend (Vercel Hobby)**: Supports Next.js 15 App Router with Fluid Compute (**300s** `maxDuration` on `/api/[...path]` proxy, **120s** gateway idle timeout). Leave `NEXT_PUBLIC_API_BASE_URL` unset in Vercel and set `BACKEND_INTERNAL_URL=https://<your-render-host>` so browser requests use the same-origin `/api/[...path]` proxy and `HttpOnly` `SameSite=Lax` refresh cookies work without cross-site cookie issues.
 
 ## 2. Production Startup & Reverse Proxy Command
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips="*"
+uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=${FORWARDED_ALLOW_IPS:-127.0.0.1}
 ```
+> **Render Docker Context**: Set Docker Build Context to the **repository root** (`.`) and Dockerfile Path to `backend/Dockerfile`. Do **not** set `backend/` as the build context.
+> **Proxy Trust**: Keep `FORWARDED_ALLOW_IPS=127.0.0.1` as the restrictive default. Do not use `*` in production; verify actual Render reverse-proxy source IPs/CIDRs during Phase 9C before widening `FORWARDED_ALLOW_IPS`.
 
 ## 3. Required Production Environment Variables
 ### Render (Backend)
@@ -25,7 +27,7 @@ uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwa
 - `REFRESH_COOKIE_SECURE=true`
 - `REFRESH_COOKIE_SAMESITE=lax`
 - `MCP_ALLOWED_HOSTS=<your-render-hostname>,127.0.0.1:*,localhost:*`
-- `FORWARDED_ALLOW_IPS=10.0.0.0/8,100.64.0.0/10,127.0.0.1` *(restricts Uvicorn `X-Forwarded-For` / `X-Forwarded-Proto` trust to Render's internal proxy CIDRs + loopback; never use `*` in production)*
+- `FORWARDED_ALLOW_IPS=127.0.0.1` *(restrictive default; verify actual Render reverse-proxy source IPs during Phase 9C before widening—never use `*` in production)*
 - `DATA_DIR=/app/data`
 - `HIGH_VALUE_THRESHOLD_PAISE=200000` (cannot exceed `200000`)
 

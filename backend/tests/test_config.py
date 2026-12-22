@@ -106,6 +106,31 @@ class TestConfigValidation(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 429)
         auth_rate_limiter.reset()
 
+    def test_eval_token_rate_limit_allows_normal_eval_and_blocks_excess(self) -> None:
+        from starlette.requests import Request
+        from app.core.config import get_settings
+        from app.core.errors import AppError
+        from app.core.rate_limit import auth_rate_limiter, enforce_eval_rate_limit
+
+        auth_rate_limiter.reset()
+        settings = get_settings()
+        # Must comfortably allow a 40-intent evaluation run without throttling
+        self.assertGreaterEqual(settings.eval_rate_limit_max_attempts, 40)
+        req = Request({
+            "type": "http",
+            "method": "POST",
+            "path": "/api/eval/token",
+            "client": ("198.51.100.42", 12345),
+            "headers": [],
+        })
+        for _ in range(settings.eval_rate_limit_max_attempts):
+            enforce_eval_rate_limit(req)
+        with self.assertRaises(AppError) as ctx:
+            enforce_eval_rate_limit(req)
+        self.assertEqual(ctx.exception.status_code, 429)
+        self.assertIn("Retry-After", ctx.exception.headers or {})
+        auth_rate_limiter.reset()
+
 
 if __name__ == "__main__":
     unittest.main()

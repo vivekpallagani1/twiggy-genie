@@ -55,25 +55,36 @@ async function proxyRequest(
   const respHeaders = new Headers();
   const contentType = upstream.headers.get("content-type");
   if (contentType) respHeaders.set("content-type", contentType);
-  const cacheControl = upstream.headers.get("cache-control");
-  respHeaders.set("cache-control", cacheControl || "no-store");
   respHeaders.set("vary", "Cookie, Authorization, Origin");
   const xAccel = upstream.headers.get("x-accel-buffering");
   if (xAccel) respHeaders.set("x-accel-buffering", xAccel);
 
   // Forward all Set-Cookie headers verbatim (refresh token rotation & logout)
+  const forwardedSetCookies: string[] = [];
   const getSetCookie = (upstream.headers as unknown as { getSetCookie?: () => string[] })
     .getSetCookie;
   if (typeof getSetCookie === "function") {
     for (const cookieVal of getSetCookie.call(upstream.headers)) {
       respHeaders.append("set-cookie", cookieVal);
+      forwardedSetCookies.push(cookieVal);
     }
   } else {
     const singleCookie = upstream.headers.get("set-cookie");
     if (singleCookie) {
       respHeaders.append("set-cookie", singleCookie);
+      forwardedSetCookies.push(singleCookie);
     }
   }
+
+  // Never allow authenticated, cookie-setting, SSE, or mutating responses to be publicly cached.
+  const isSensitive =
+    hasBody ||
+    Boolean(request.headers.get("authorization")) ||
+    Boolean(request.headers.get("cookie")) ||
+    forwardedSetCookies.length > 0 ||
+    Boolean(contentType && contentType.toLowerCase().includes("text/event-stream"));
+  const cacheControl = upstream.headers.get("cache-control");
+  respHeaders.set("cache-control", isSensitive || !cacheControl ? "no-store" : cacheControl);
 
   return new Response(upstream.body, {
     status: upstream.status,

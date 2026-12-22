@@ -56,3 +56,20 @@ def enforce_auth_rate_limit(request: Request, bucket: str) -> None:
         max_attempts=settings.auth_rate_limit_max_attempts,
         window_seconds=settings.auth_rate_limit_window_seconds,
     )
+
+
+def enforce_eval_rate_limit(request: Request) -> None:
+    """Enforce configurable per-IP sliding-window limits on POST /api/eval/token.
+
+    Limitation: in-memory per-process limiter resets on restart and is not shared
+    across multiple worker processes/instances (acceptable for single-instance
+    free-tier deployment without Redis).
+    """
+    settings = get_settings()
+    client_ip = request.client.host if request.client and request.client.host else "unknown"
+    auth_rate_limiter.check(
+        bucket="eval:token",
+        client_key=client_ip,
+        max_attempts=settings.eval_rate_limit_max_attempts,
+        window_seconds=settings.eval_rate_limit_window_seconds,
+    )

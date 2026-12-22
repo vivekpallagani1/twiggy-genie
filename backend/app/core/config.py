@@ -87,6 +87,8 @@ class Settings(BaseSettings):
     refresh_cookie_secure: bool | None = None
     auth_rate_limit_max_attempts: int = Field(default=20, ge=1, le=1000)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
+    eval_rate_limit_max_attempts: int = Field(default=120, ge=1, le=10000)
+    eval_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
 
     # Optional LLM & Agent settings (Phase 5)
     llm_provider: str | None = "gemini"

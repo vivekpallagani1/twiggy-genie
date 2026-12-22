@@ -49,4 +49,26 @@ describe("Same-origin API proxy security", () => {
     expect(forwarded.get("authorization")).toBe("Bearer tok-123");
     expect(forwarded.get("x-forwarded-for")).toBeNull();
   });
+
+  it("forces no-store when upstream sends public Cache-Control on authenticated or Set-Cookie responses", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=3600",
+          "set-cookie": "twiggy_refresh_token=xyz; HttpOnly",
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new NextRequest("http://localhost:3000/api/auth/login", {
+      headers: { authorization: "Bearer tok-123" },
+    });
+    const res = await GET(req, { params: Promise.resolve({ path: ["auth", "login"] }) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("set-cookie")).toContain("HttpOnly");
+  });
 });
