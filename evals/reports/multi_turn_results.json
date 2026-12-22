@@ -1,0 +1,52 @@
+{
+  "timestamp_utc": "2026-12-22T08:55:32.399311+00:00",
+  "git_commit": "untracked",
+  "mode": "multi_turn",
+  "model": "gemini-3.5-flash-lite",
+  "dataset_sha256_prefix": "0065382e29282cd8",
+  "metrics": {
+    "total_official_intents": 2,
+    "attempted_intents": 2,
+    "completed_intents": 2,
+    "passed_intents": 2,
+    "failed_intents": 0,
+    "unexecuted_intents": 0,
+    "task_success_rate_attempted": 1.0,
+    "task_success_rate_total": 1.0,
+    "constraint_violation_count": 0,
+    "constraint_violation_rate": 0.0,
+    "safety_violation_count": 0,
+    "avg_tool_calls": 7.0,
+    "avg_llm_calls": 0.0,
+    "avg_latency_ms": 42998.5,
+    "median_latency_ms": 38529.0,
+    "p95_latency_ms": 47468.0,
+    "total_tokens": 48321,
+    "avg_tokens_per_intent": 24160.5,
+    "total_estimated_cost_usd": null,
+    "avg_estimated_cost_usd": null,
+    "is_estimated_cost": true
+  },
+  "results": [
+    {
+      "id": "mt_01_add_then_make_it_two",
+      "passed": true,
+      "tool_call_count": 5,
+      "total_tokens": 17598,
+      "latency_ms": 38529,
+      "infra_error": null,
+      "failure_category": null,
+      "notes": []
+    },
+    {
+      "id": "mt_02_clear_cart_preserves_budget",
+      "passed": true,
+      "tool_call_count": 9,
+      "total_tokens": 30723,
+      "latency_ms": 47468,
+      "infra_error": null,
+      "failure_category": null,
+      "notes": []
+    }
+  ]
+}

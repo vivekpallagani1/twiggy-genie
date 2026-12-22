@@ -1,0 +1,1150 @@
+{
+  "license": "Original AI-generated (Nano Banana) assets created for Twiggy Genie demo; illustrative only.",
+  "assets": {
+    "south-indian": {
+      "src": "/images/food/south-indian.jpg",
+      "alt": "Illustrative South Indian masala dosa, idli, and sambar",
+      "diets": [
+        "veg"
+      ]
+    },
+    "north-indian": {
+      "src": "/images/food/north-indian.jpg",
+      "alt": "Illustrative North Indian paneer butter masala with garlic naan and jeera rice",
+      "diets": [
+        "veg"
+      ]
+    },
+    "biryani": {
+      "src": "/images/food/biryani.jpg",
+      "alt": "Illustrative vegetarian saffron dum biryani with raita",
+      "diets": [
+        "veg"
+      ]
+    },
+    "chicken-biryani": {
+      "src": "/images/food/chicken-biryani.jpg",
+      "alt": "Illustrative spiced chicken dum biryani with raita",
+      "diets": [
+        "nonveg"
+      ]
+    },
+    "butter-chicken": {
+      "src": "/images/food/butter-chicken.jpg",
+      "alt": "Illustrative Indian butter chicken in rich tomato gravy with naan",
+      "diets": [
+        "nonveg"
+      ]
+    },
+    "aloo-paratha": {
+      "src": "/images/food/aloo-paratha.jpg",
+      "alt": "Illustrative golden flaky aloo paratha with butter and curd",
+      "diets": [
+        "veg"
+      ]
+    },
+    "chinese": {
+      "src": "/images/food/chinese.jpg",
+      "alt": "Illustrative Indo-Chinese veg hakka noodles and manchurian",
+      "diets": [
+        "veg"
+      ]
+    },
+    "street-food": {
+      "src": "/images/food/street-food.jpg",
+      "alt": "Illustrative Indian street food chaat, samosa, and pav bhaji",
+      "diets": [
+        "veg"
+      ]
+    },
+    "healthy": {
+      "src": "/images/food/healthy.jpg",
+      "alt": "Illustrative grilled paneer and grain salad bowl",
+      "diets": [
+        "veg"
+      ]
+    },
+    "seafood": {
+      "src": "/images/food/seafood.jpg",
+      "alt": "Illustrative coastal Indian spiced fish and coconut prawn curry",
+      "diets": [
+        "nonveg"
+      ]
+    },
+    "desserts": {
+      "src": "/images/food/desserts.jpg",
+      "alt": "Illustrative Indian gulab jamun and saffron rasmalai desserts",
+      "diets": [
+        "veg"
+      ]
+    },
+    "paneer-tikka": {
+      "src": "/images/food/paneer-tikka.jpg",
+      "alt": "Illustrative charred spiced paneer tikka skewers with mint chutney",
+      "diets": [
+        "veg"
+      ]
+    },
+    "palak-paneer": {
+      "src": "/images/food/palak-paneer.jpg",
+      "alt": "Illustrative palak paneer in vibrant green spinach gravy",
+      "diets": [
+        "veg"
+      ]
+    }
+  },
+  "restaurant_covers": {
+    "R001": "south-indian",
+    "R002": "south-indian",
+    "R003": "chinese",
+    "R004": "biryani",
+    "R005": "street-food",
+    "R006": "healthy",
+    "R007": "desserts",
+    "R008": "street-food",
+    "R009": "aloo-paratha",
+    "R010": "south-indian",
+    "R011": "chinese",
+    "R012": "biryani",
+    "R013": "street-food",
+    "R014": "healthy",
+    "R015": "seafood",
+    "R016": "seafood",
+    "R017": "north-indian",
+    "R018": "south-indian",
+    "R019": "chinese",
+    "R020": "chicken-biryani",
+    "R021": "street-food",
+    "R022": "seafood",
+    "R023": "desserts",
+    "R024": "seafood",
+    "R025": "butter-chicken",
+    "R026": "south-indian",
+    "R027": "chinese",
+    "R028": "chicken-biryani",
+    "R029": "south-indian",
+    "R030": "healthy",
+    "R031": "desserts",
+    "R032": "seafood",
+    "R033": "north-indian",
+    "R034": "south-indian",
+    "R035": "chinese",
+    "R036": "biryani",
+    "R037": "street-food",
+    "R038": "healthy",
+    "R039": "desserts",
+    "R040": "seafood",
+    "R041": "aloo-paratha",
+    "R042": "south-indian",
+    "R043": "aloo-paratha",
+    "R044": "chicken-biryani",
+    "R045": "street-food",
+    "R046": "healthy",
+    "R047": "desserts",
+    "R048": "seafood",
+    "R049": "butter-chicken",
+    "R050": "street-food",
+    "R051": "chinese",
+    "R052": "biryani",
+    "R053": "street-food",
+    "R054": "healthy",
+    "R055": "desserts",
+    "R056": "seafood",
+    "R057": "healthy",
+    "R058": "south-indian",
+    "R059": "chinese",
+    "R060": "chicken-biryani",
+    "R061": "street-food",
+    "R062": "healthy",
+    "R063": "desserts",
+    "R064": "south-indian",
+    "R065": "north-indian",
+    "R066": "south-indian",
+    "R067": "chinese",
+    "R068": "biryani",
+    "R069": "street-food",
+    "R070": "healthy",
+    "R071": "south-indian",
+    "R072": "seafood",
+    "R073": "butter-chicken",
+    "R074": "south-indian",
+    "R075": "chinese",
+    "R076": "biryani",
+    "R077": "street-food",
+    "R078": "butter-chicken",
+    "R079": "desserts",
+    "R080": "seafood",
+    "R081": "north-indian",
+    "R082": "south-indian",
+    "R083": "chinese",
+    "R084": "chicken-biryani",
+    "R085": "south-indian",
+    "R086": "healthy",
+    "R087": "desserts",
+    "R088": "seafood",
+    "R089": "butter-chicken",
+    "R090": "south-indian",
+    "R091": "chinese",
+    "R092": "chinese",
+    "R093": "street-food",
+    "R094": "healthy",
+    "R095": "desserts",
+    "R096": "seafood",
+    "R097": "aloo-paratha",
+    "R098": "south-indian",
+    "R099": "seafood",
+    "R100": "chicken-biryani",
+    "R101": "street-food",
+    "R102": "healthy",
+    "R103": "desserts",
+    "R104": "seafood",
+    "R105": "north-indian",
+    "R106": "healthy",
+    "R107": "chinese",
+    "R108": "biryani",
+    "R109": "street-food",
+    "R110": "healthy",
+    "R111": "desserts",
+    "R112": "seafood",
+    "R113": "butter-chicken",
+    "R114": "south-indian",
+    "R115": "chinese",
+    "R116": "biryani",
+    "R117": "street-food",
+    "R118": "healthy",
+    "R119": "desserts",
+    "R120": "chinese"
+  },
+  "dish_mappings": {
+    "mysore masala dosa||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "chettinad chicken||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "rava upma||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "idli sambar||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "medu vada||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "masala dosa (regular)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "rava upma (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "lemon rice (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "idli sambar (combo)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "mysore masala dosa (special)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "idli sambar (regular)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "chettinad chicken (special)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "lemon rice (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "medu vada (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "masala dosa (combo)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "masala dosa (special)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "medu vada (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "lemon rice (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "mysore masala dosa (large)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "lemon rice||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "rava upma (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "rava upma (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "idli sambar (special)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "chettinad chicken (large)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "lemon rice (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "idli sambar (large)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "mysore masala dosa (regular)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "medu vada (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg manchurian||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "kung pao chicken||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chilli paneer||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "schezwan fried rice||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "egg fried rice||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg hakka noodles (combo)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "veg hakka noodles (large)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "egg fried rice (special)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg manchurian (regular)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "kung pao chicken (combo)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "schezwan fried rice (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "schezwan fried rice (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "kung pao chicken (large)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "egg fried rice (large)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "egg fried rice (combo)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg manchurian (special)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "chilli paneer (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "kung pao chicken (special)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chilli paneer (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg manchurian (combo)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "paneer biryani||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "egg biryani||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg dum biryani||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "egg biryani (regular)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "mutton biryani (large)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "hyderabadi chicken biryani (combo)||nonveg": {
+      "asset": "chicken-biryani",
+      "tier": "exact"
+    },
+    "veg dum biryani (special)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "veg dum biryani (large)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "mutton biryani (combo)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "paneer biryani (special)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "paneer biryani (combo)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "hyderabadi chicken biryani (large)||nonveg": {
+      "asset": "chicken-biryani",
+      "tier": "exact"
+    },
+    "veg dum biryani (regular)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "mutton biryani (special)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "egg biryani (special)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "paneer biryani (large)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "egg biryani (combo)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "pav bhaji||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "vada pav||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "pani puri||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "dabeli||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "bhel puri||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "dabeli (large)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "dabeli (special)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "vada pav (regular)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "bhel puri (combo)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "pani puri (large)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "pav bhaji (combo)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "bhel puri (large)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "chicken kathi roll (large)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "pani puri (regular)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "vada pav (special)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "pav bhaji (regular)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "sprouts chaat||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "paneer tikka salad||veg": {
+      "asset": "healthy",
+      "tier": "exact"
+    },
+    "millet khichdi||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "millet khichdi (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "sprouts chaat (combo)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "sprouts chaat (special)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "paneer tikka salad (large)||veg": {
+      "asset": "healthy",
+      "tier": "exact"
+    },
+    "grilled chicken bowl (combo)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "millet khichdi (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "quinoa salad (regular)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "grilled chicken bowl (regular)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "paneer tikka salad (regular)||veg": {
+      "asset": "healthy",
+      "tier": "exact"
+    },
+    "grilled chicken bowl (special)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "grilled chicken bowl (large)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "quinoa salad (combo)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "quinoa salad (large)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "sprouts chaat (large)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "paneer tikka salad (special)||veg": {
+      "asset": "healthy",
+      "tier": "exact"
+    },
+    "rasmalai||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "fruit custard||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "peanut chikki (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "gulab jamun (regular)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "rasmalai (combo)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "chocolate brownie (regular)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "rasmalai (large)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "chocolate brownie (combo)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "gulab jamun (large)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "fruit custard (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "peanut chikki (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chocolate brownie (special)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "peanut chikki (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "rasmalai (regular)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "fruit custard (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chicken kathi roll||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "pav bhaji (special)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "chicken kathi roll (combo)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "pav bhaji (large)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "chicken kathi roll (regular)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "bhel puri (special)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "pani puri (combo)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "dabeli (regular)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "vada pav (large)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "jeera rice||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chole bhature||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "dal makhani||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "aloo paratha||veg": {
+      "asset": "aloo-paratha",
+      "tier": "exact"
+    },
+    "rogan josh||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "butter chicken (special)||nonveg": {
+      "asset": "butter-chicken",
+      "tier": "exact"
+    },
+    "paneer butter masala (combo)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "aloo paratha (regular)||veg": {
+      "asset": "aloo-paratha",
+      "tier": "exact"
+    },
+    "jeera rice (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "dal makhani (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "butter chicken (combo)||nonveg": {
+      "asset": "butter-chicken",
+      "tier": "exact"
+    },
+    "kadai paneer (combo)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "rogan josh (special)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "butter chicken (regular)||nonveg": {
+      "asset": "butter-chicken",
+      "tier": "exact"
+    },
+    "kadai paneer (regular)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "chole bhature (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chole bhature (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "aloo paratha (large)||veg": {
+      "asset": "aloo-paratha",
+      "tier": "exact"
+    },
+    "paneer butter masala (special)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "dal makhani (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chettinad chicken (regular)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "mysore masala dosa (combo)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "masala dosa (large)||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "chilli paneer (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg hakka noodles (regular)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "kung pao chicken (regular)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "schezwan fried rice (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "egg fried rice (regular)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "hyderabadi chicken biryani||nonveg": {
+      "asset": "chicken-biryani",
+      "tier": "exact"
+    },
+    "hyderabadi chicken biryani (regular)||nonveg": {
+      "asset": "chicken-biryani",
+      "tier": "exact"
+    },
+    "paneer biryani (regular)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "mutton biryani (regular)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "egg biryani (large)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "dabeli (combo)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "pani puri (special)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "bhel puri (regular)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "grilled chicken bowl||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "paneer tikka salad (combo)||veg": {
+      "asset": "healthy",
+      "tier": "exact"
+    },
+    "millet khichdi (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg thali (coastal)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "fish fry||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "crab masala||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "fish fry (large)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "veg thali (coastal) (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "prawn curry (regular)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "crab masala (regular)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "crab masala (special)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "prawn curry (large)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "fish fry (combo)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "veg thali (coastal) (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "prawn curry (special)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "veg thali (coastal) (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "fish fry (special)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "crab masala (combo)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "fish fry (regular)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "crab masala (large)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "prawn curry||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "veg thali (coastal) (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "prawn curry (combo)||nonveg": {
+      "asset": "seafood",
+      "tier": "family"
+    },
+    "kadai paneer||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "paneer butter masala||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "chole bhature (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "kadai paneer (special)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "rogan josh (regular)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "rogan josh (large)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "aloo paratha (combo)||veg": {
+      "asset": "aloo-paratha",
+      "tier": "exact"
+    },
+    "dal makhani (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "jeera rice (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "paneer butter masala (large)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "medu vada (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg hakka noodles||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "veg manchurian (large)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "schezwan fried rice (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chilli paneer (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "mutton biryani||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "hyderabadi chicken biryani (special)||nonveg": {
+      "asset": "chicken-biryani",
+      "tier": "exact"
+    },
+    "chicken kathi roll (special)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "peanut chikki||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chocolate brownie (large)||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "gulab jamun (combo)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "rasmalai (special)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "rogan josh (combo)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "butter chicken (large)||nonveg": {
+      "asset": "butter-chicken",
+      "tier": "exact"
+    },
+    "paneer butter masala (regular)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "masala dosa||veg": {
+      "asset": "south-indian",
+      "tier": "exact"
+    },
+    "rava upma (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "chettinad chicken (combo)||nonveg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "quinoa salad||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "millet khichdi (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "gulab jamun||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "chocolate brownie||egg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "peanut chikki (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "fruit custard (combo)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "gulab jamun (special)||veg": {
+      "asset": "desserts",
+      "tier": "exact"
+    },
+    "dal makhani (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "aloo paratha (special)||veg": {
+      "asset": "aloo-paratha",
+      "tier": "exact"
+    },
+    "jeera rice (special)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "veg hakka noodles (special)||veg": {
+      "asset": "chinese",
+      "tier": "exact"
+    },
+    "veg dum biryani (combo)||veg": {
+      "asset": "biryani",
+      "tier": "exact"
+    },
+    "vada pav (combo)||veg": {
+      "asset": "street-food",
+      "tier": "equivalent"
+    },
+    "quinoa salad (special)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "fruit custard (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "butter chicken||nonveg": {
+      "asset": "butter-chicken",
+      "tier": "exact"
+    },
+    "chole bhature (large)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    },
+    "sprouts chaat (regular)||veg": {
+      "asset": "healthy",
+      "tier": "equivalent"
+    },
+    "kadai paneer (large)||veg": {
+      "asset": "north-indian",
+      "tier": "exact"
+    },
+    "jeera rice (regular)||veg": {
+      "asset": null,
+      "tier": "placeholder"
+    }
+  },
+  "stats": {
+    "total_assets": 13,
+    "total_restaurants": 120,
+    "unique_restaurant_cover_assets_used": 11,
+    "unique_dish_variants": 230,
+    "exact": 75,
+    "equivalent": 35,
+    "family": 15,
+    "placeholder": 105
+  }
+}

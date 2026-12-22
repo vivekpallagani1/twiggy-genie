@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-cream: #FFF5E6;
+  --text-ink: #17212B;
+  --brand-orange: #F97316;
+  --brand-orange-dark: #C2410C;
+  --brand-gold: #FFB347;
+}
+
+html,
+body {
+  background-color: var(--bg-cream);
+  color: var(--text-ink);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+
+*:focus-visible {
+  outline: 2px solid #C2410C;
+  outline-offset: 2px;
+}
+
+.hero-gradient {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 179, 71, 0.28), transparent 48%),
+    radial-gradient(circle at 12% 80%, rgba(249, 115, 22, 0.14), transparent 45%),
+    linear-gradient(135deg, #FFF5E6 0%, #FFF9F2 55%, #FFEAD2 100%);
+}
+
+.card-interactive {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 22px 44px -14px rgba(194, 65, 12, 0.16),
+    0 8px 18px -8px rgba(23, 33, 43, 0.08);
+}
+
+.img-zoom {
+  transition: transform 0.35s ease;
+}
+
+.group:hover .img-zoom {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card-interactive:hover,
+  .group:hover .img-zoom {
+    transform: none !important;
+  }
+}

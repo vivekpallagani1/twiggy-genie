@@ -1,0 +1,53 @@
+# Secrets & local environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# Version control
+.git
+.gitignore
+
+# Virtual environments & Node dependencies
+.venv
+venv
+**/node_modules
+
+# Python bytecode & caches
+__pycache__
+*.py[cod]
+*$py.class
+*.egg-info
+
+# Test & coverage caches
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Build artifacts
+frontend/.next
+frontend/out
+frontend/tsconfig.tsbuildinfo
+dist
+build
+
+# Review / archive bundles
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Misc local files
+*.log
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+evals/reports/raw_*.json
+
+# NOTE: backend/ and data/ are intentionally preserved in the Docker build context.

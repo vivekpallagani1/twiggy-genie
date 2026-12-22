@@ -1,0 +1,21 @@
+[
+  {
+    "id": "mt_01_add_then_make_it_two",
+    "profile": {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"},
+    "turns": [
+      "Find a vegetarian peanut-free dish under 400 in Bengaluru and add 1 to my cart.",
+      "Actually make it two and preview the order."
+    ],
+    "expect_final_qty": 2
+  },
+  {
+    "id": "mt_02_clear_cart_preserves_budget",
+    "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+    "turns": [
+      "Find a vegetarian dish under 300 in Bengaluru and add 1 to my cart.",
+      "Clear my cart.",
+      "Add another vegetarian dish to my cart."
+    ],
+    "expect_preserved_budget_rupees": 300
+  }
+]

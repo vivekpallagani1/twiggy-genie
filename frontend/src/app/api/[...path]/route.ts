@@ -1,0 +1,118 @@
+import { NextRequest } from "next/server";
+import { isSafeProxyPathSegments, resolveBackendBaseUrl } from "@/lib/proxy";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+const FORWARDED_REQUEST_HEADERS = [
+  "authorization",
+  "content-type",
+  "cookie",
+  "idempotency-key",
+  "last-event-id",
+  "origin",
+  "referer",
+  "x-refresh-mode",
+];
+
+async function proxyRequest(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  const { path } = await context.params;
+  if (!isSafeProxyPathSegments(path)) {
+    return Response.json(
+      { error: { code: "INVALID_PROXY_PATH", message: "Invalid API path." } },
+      { status: 400, headers: { "cache-control": "no-store" } },
+    );
+  }
+
+  const targetUrl = `${resolveBackendBaseUrl()}/api/${path.join("/")}${request.nextUrl.search}`;
+
+  const headers = new Headers();
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const val = request.headers.get(name);
+    if (val) {
+      headers.set(name, val);
+    }
+  }
+  if (!headers.has("origin")) {
+    headers.set("origin", request.nextUrl.origin);
+  }
+
+  const method = request.method.toUpperCase();
+  const hasBody = method !== "GET" && method !== "HEAD";
+  const body = hasBody ? await request.arrayBuffer() : undefined;
+
+  const upstream = await fetch(targetUrl, {
+    method,
+    headers,
+    body,
+    redirect: "manual",
+  });
+
+  const respHeaders = new Headers();
+  const contentType = upstream.headers.get("content-type");
+  if (contentType) respHeaders.set("content-type", contentType);
+  const cacheControl = upstream.headers.get("cache-control");
+  respHeaders.set("cache-control", cacheControl || "no-store");
+  respHeaders.set("vary", "Cookie, Authorization, Origin");
+  const xAccel = upstream.headers.get("x-accel-buffering");
+  if (xAccel) respHeaders.set("x-accel-buffering", xAccel);
+
+  // Forward all Set-Cookie headers verbatim (refresh token rotation & logout)
+  const getSetCookie = (upstream.headers as unknown as { getSetCookie?: () => string[] })
+    .getSetCookie;
+  if (typeof getSetCookie === "function") {
+    for (const cookieVal of getSetCookie.call(upstream.headers)) {
+      respHeaders.append("set-cookie", cookieVal);
+    }
+  } else {
+    const singleCookie = upstream.headers.get("set-cookie");
+    if (singleCookie) {
+      respHeaders.append("set-cookie", singleCookie);
+    }
+  }
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: respHeaders,
+  });
+}
+
+export async function GET(
+  req: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  return proxyRequest(req, ctx);
+}
+
+export async function POST(
+  req: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  return proxyRequest(req, ctx);
+}
+
+export async function PATCH(
+  req: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  return proxyRequest(req, ctx);
+}
+
+export async function PUT(
+  req: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  return proxyRequest(req, ctx);
+}
+
+export async function DELETE(
+  req: NextRequest,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  return proxyRequest(req, ctx);
+}
