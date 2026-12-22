@@ -114,11 +114,14 @@ See [evals/README.md](evals/README.md) for reproduction commands and [evals/repo
 - **G3 Live Order Tracking** (`GET /api/orders/{id}/events`): Authenticated SSE stream with `Last-Event-ID` replay, short-lived DB sessions, restart-safe background lifecycle worker, and live pushed updates inside Genie chat & `/orders/[id]`.
 - **Sanitized Review Archive**: Run `python scripts/create_review_zip.py` to generate `twiggy-genie-review.zip` excluding `.env`, secrets, `.git`, `node_modules`, `.next`, and caches.
 
-## Verification Results (Local Docker Stack — Dec 22, 2026)
+## Verification & Deployment Status (Dec 22, 2026)
 
-- **Backend (`pytest -q`, `TWIGGY_REQUIRE_POSTGRES=1` on `twiggy_genie_test`)**: **59 passed, 0 failed, 0 skipped** (`pip check` clean, `alembic current` = `0004_phase8_user_preferences`, `validate_dataset` = 120 restaurants / 3,000 dishes / 40 intents / 0 errors).
-- **Frontend (`vitest run`, `typecheck`, `lint`, `next build`)**: **4 files / 10 tests passed**, `0` TypeScript errors, `0` ESLint errors, `10/10` routes + `/api/[...path]` proxy built.
+- **GitHub Repository**: `https://github.com/vivekpallagani1/twiggy-genie` (public `main`, CI run `51128893852` passed).
+- **Neon Production Database**: `twiggy-genie-prod` (PostgreSQL `16.16`, AWS Singapore, Free plan, `twiggy_genie` with SSL required, Alembic `0004_phase8_user_preferences`, `120` restaurants / `3,000` dishes / `0` user rows).
+- **Backend (`pytest -q`, `TWIGGY_REQUIRE_POSTGRES=1` on `twiggy_genie_test`)**: **61 passed, 0 failed, 0 skipped** (`pip check` clean, `alembic current` = `0004_phase8_user_preferences`, `validate_dataset` = 120 restaurants / 3,000 dishes / 40 intents / 0 errors).
+- **Frontend (`vitest run`, `typecheck`, `lint`, `next build`)**: **6 files / 18 tests passed**, `0` TypeScript errors, `0` ESLint errors, `10/10` routes + `/api/[...path]` proxy built.
 - **Playwright E2E (`npx playwright test --workers=1`)**: **3 passed** (responsive landing `1440px`/`768px`/`390px`, full 1-step & `> ₹2,000` 2-step order journey, and live `gemini-3.5-flash-lite` natural-language Genie journey with screenshots in `docs/screenshots/`).
+- **Pending**: Render backend deployment (Phase 9C) and Vercel frontend deployment (Phase 9D).
 
 ## Submission Note
 

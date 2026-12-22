@@ -58,9 +58,9 @@ python -m app.scripts.seed
 
 ## 6. Phased Deployment Sequence (GitHub → Neon → Render → Vercel)
 *(Firebase Hosting, Firebase App Hosting, Firebase Auth, and Firestore are cancelled and unused.)*
-- **Phase 9A**: Secret scan, credential rotation confirmation, local Git initialization/commit, and sanitized review ZIP.
-- **Phase 9B**: Neon PostgreSQL 16 provisioning, Alembic migrations (`0004`), dataset validation, and idempotent catalogue seeding.
-- **Phase 9C**: Render Docker web service deployment (`backend/Dockerfile`), env config, `/health` & `/ready`, and `/mcp` verification.
+- **Phase 9A**: Secret scan, credential rotation confirmation, local Git initialization/commit, and sanitized review ZIP (**completed**).
+- **Phase 9B**: Public GitHub publication (`https://github.com/vivekpallagani1/twiggy-genie`, CI run `51128893852` green), Neon PostgreSQL 16 (`twiggy-genie-prod`, `aws-ap-southeast-1`, `production` branch, `twiggy_genie`), Alembic `0004_phase8_user_preferences`, dataset validation, and idempotent catalogue seeding (`120` restaurants, `3,000` dishes, `0` user rows) (**completed**).
+- **Phase 9C**: Render Docker web service deployment (`twiggy-genie-backend`, Singapore, Free, repo root context, `backend/Dockerfile`), pooled Neon `DATABASE_URL`, independent production `JWT_SECRET_KEY`, `/health` & `/ready`, proxy trust verification, and `/mcp` verification (**next**).
 - **Phase 9D**: Vercel Next.js deployment (root directory `frontend/`, `BACKEND_INTERNAL_URL=https://<render-host>`, `NEXT_PUBLIC_API_BASE_URL` unset for same-origin `/api/[...path]` proxy).
 - **Phase 9E**: Public HTTPS end-to-end verification (auth cookies, live Gemini SSE, G2 preference memory, G3 order SSE, and external MCP).
 - **Phase 10**: Final submission links, evaluation summary, and technical walkthrough prep.
