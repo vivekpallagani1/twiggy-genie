@@ -16,7 +16,11 @@ def get_engine() -> Engine:
         pool_size=5,
         max_overflow=5,
         pool_recycle=300,
-        connect_args={"connect_timeout": settings.db_connect_timeout_seconds},
+        connect_args={
+            "connect_timeout": settings.db_connect_timeout_seconds,
+            # Disable psycopg3 server-side prepared statements for PgBouncer transaction pooling (Neon -pooler).
+            "prepare_threshold": None,
+        },
         future=True,
     )
 
