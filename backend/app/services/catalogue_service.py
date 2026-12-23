@@ -232,6 +232,9 @@ def get_menu(
     min_spice_level: int | None = None,
     max_spice_level: int | None = None,
     max_prep_minutes: int | None = None,
+    max_eta_minutes: int | None = None,
+    user_lat: float | None = None,
+    user_lng: float | None = None,
     min_rating: float | None = None,
     sort_by: Literal["rating", "price_asc", "price_desc", "prep_minutes"] = "rating",
     limit: int = 50,
@@ -297,6 +300,9 @@ def search_dishes(
     min_spice_level: int | None = None,
     max_spice_level: int | None = None,
     max_prep_minutes: int | None = None,
+    max_eta_minutes: int | None = None,
+    user_lat: float | None = None,
+    user_lng: float | None = None,
     min_rating: float | None = None,
     preferred_cuisines: list[str] | None = None,
     preferred_dish_ids: list[str] | None = None,
@@ -329,39 +335,54 @@ def search_dishes(
     stmt = stmt.order_by(Dish.rating.desc(), Dish.price_paise.asc(), Dish.id.asc())
 
     if (
+        max_eta_minutes is not None and user_lat is not None and user_lng is not None
+    ) or (
         not (cuisine and cuisine.strip())
         and (preferred_cuisines or preferred_dish_ids or preferred_spice_level is not None)
     ):
-        rows = list(session.execute(select(Dish, Restaurant.cuisine).select_from(stmt.subquery())).all()) if False else None
         all_rows = list(
             session.execute(
-                select(Dish, Restaurant.cuisine)
+                select(Dish, Restaurant.cuisine, Restaurant.lat, Restaurant.lng)
                 .join(Restaurant, Dish.restaurant_id == Restaurant.id)
                 .where(Dish.id.in_(select(stmt.with_only_columns(Dish.id).subquery())))
             ).all()
         )
+        if max_eta_minutes is not None and user_lat is not None and user_lng is not None:
+            filtered_rows = []
+            for dish_obj, rest_cuisine, r_lat, r_lng in all_rows:
+                _, travel_min = estimate_travel_minutes(
+                    restaurant_lat=r_lat,
+                    restaurant_lng=r_lng,
+                    address_lat=user_lat,
+                    address_lng=user_lng,
+                )
+                if dish_obj.prep_minutes + travel_min <= max_eta_minutes:
+                    filtered_rows.append((dish_obj, rest_cuisine, r_lat, r_lng))
+            all_rows = filtered_rows
+
         pref_cuisines = {c.lower() for c in (preferred_cuisines or [])}
         pref_dishes = set(preferred_dish_ids or [])
 
-        def _score(row: tuple[Dish, str]) -> tuple[float, int, str]:
-            dish_obj, rest_cuisine = row
+        def _score(row: tuple[Dish, str, float, float]) -> tuple[float, int, str]:
+            dish_obj, rest_cuisine, _r_lat, _r_lng = row
             boost = 0.0
-            if rest_cuisine.lower() in pref_cuisines:
-                boost += 0.25
-            if dish_obj.id in pref_dishes:
-                boost += 0.20
-            if (
-                preferred_spice_level is not None
-                and min_spice_level is None
-                and max_spice_level is None
-                and abs(dish_obj.spice_level - preferred_spice_level) <= 1
-            ):
-                boost += 0.10
+            if not (cuisine and cuisine.strip()):
+                if rest_cuisine.lower() in pref_cuisines:
+                    boost += 0.25
+                if dish_obj.id in pref_dishes:
+                    boost += 0.20
+                if (
+                    preferred_spice_level is not None
+                    and min_spice_level is None
+                    and max_spice_level is None
+                    and abs(dish_obj.spice_level - preferred_spice_level) <= 1
+                ):
+                    boost += 0.10
             return (-(float(dish_obj.rating) + boost), dish_obj.price_paise, dish_obj.id)
 
         all_rows.sort(key=_score)
         total = len(all_rows)
-        page_dishes = [d for d, _ in all_rows[offset : offset + limit]]
+        page_dishes = [d for d, _, _, _ in all_rows[offset : offset + limit]]
         return DishSearchResponse(
             items=[DishOut(**project_dish_dict(d)) for d in page_dishes],
             total=total,

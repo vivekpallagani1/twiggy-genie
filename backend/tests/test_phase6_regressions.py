@@ -203,3 +203,38 @@ def test_eval_assertions_detect_dataset_infeasibility_without_hardcoded_ids() ->
         assert gap is not None and "Pune" in gap
         no_gap = _detect_dataset_infeasibility(db, city="Mumbai", text="order paneer")
         assert no_gap is None
+
+
+def test_search_dishes_enforces_max_eta_minutes_for_flagship_query() -> None:
+    require_test_postgres()
+    from app.agent.tool_policy import validate_and_harden_tool_call
+    from app.services import catalogue_service
+
+    # tool_policy must propagate active max_eta_minutes into search_dishes
+    hardened = validate_and_harden_tool_call(
+        "search_dishes",
+        {"city": "Bengaluru", "max_price_rupees": 300},
+        authorized_tool_names=frozenset({"search_dishes"}),
+        active_constraints={"max_eta_minutes": 30, "requested_diet": "veg"},
+    )
+    assert hardened["max_eta_minutes"] == 30
+
+    # catalogue_service.search_dishes with max_eta_minutes=30 returns only the 3 feasible dishes
+    with get_session_factory()() as db:
+        with db.begin():
+            seed_catalogue(db, get_settings().data_dir)
+        res = catalogue_service.search_dishes(
+            db,
+            city="Bengaluru",
+            is_open=True,
+            diet="veg",
+            exclude_allergens=["peanut"],
+            max_price_paise=30000,
+            min_spice_level=3,
+            max_eta_minutes=30,
+            user_lat=12.9716,
+            user_lng=77.5946,
+            limit=15,
+        )
+        assert res.total == 3
+        assert {d.id for d in res.items} == {"D0618", "D2114", "D2707"}

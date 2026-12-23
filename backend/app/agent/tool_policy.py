@@ -107,6 +107,7 @@ def validate_and_harden_tool_call(
 
         if active_constraints.get("max_eta_minutes") is not None and tool_name in (
             "search_restaurants",
+            "search_dishes",
             "add_to_cart",
         ):
             existing_eta = int(active_constraints["max_eta_minutes"])
