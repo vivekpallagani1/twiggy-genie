@@ -114,14 +114,40 @@ See [evals/README.md](evals/README.md) for reproduction commands and [evals/repo
 - **G3 Live Order Tracking** (`GET /api/orders/{id}/events`): Authenticated SSE stream with `Last-Event-ID` replay, short-lived DB sessions, restart-safe background lifecycle worker, and live pushed updates inside Genie chat & `/orders/[id]`.
 - **Sanitized Review Archive**: Run `python scripts/create_review_zip.py` to generate `twiggy-genie-review.zip` excluding `.env`, secrets, `.git`, `node_modules`, `.next`, and caches.
 
-## Verification & Deployment Status (Dec 22, 2026)
+## Production Deployment & Evaluator MCP Access
 
-- **GitHub Repository**: `https://github.com/vivekpallagani1/twiggy-genie` (public `main`, CI run `51128893852` passed).
-- **Neon Production Database**: `twiggy-genie-prod` (PostgreSQL `16.16`, AWS Singapore, Free plan, `twiggy_genie` with SSL required, Alembic `0004_phase8_user_preferences`, `120` restaurants / `3,000` dishes / `0` user rows).
-- **Backend (`pytest -q`, `TWIGGY_REQUIRE_POSTGRES=1` on `twiggy_genie_test`)**: **61 passed, 0 failed, 0 skipped** (`pip check` clean, `alembic current` = `0004_phase8_user_preferences`, `validate_dataset` = 120 restaurants / 3,000 dishes / 40 intents / 0 errors).
-- **Frontend (`vitest run`, `typecheck`, `lint`, `next build`)**: **6 files / 18 tests passed**, `0` TypeScript errors, `0` ESLint errors, `10/10` routes + `/api/[...path]` proxy built.
-- **Playwright E2E (`npx playwright test --workers=1`)**: **3 passed** (responsive landing `1440px`/`768px`/`390px`, full 1-step & `> ₹2,000` 2-step order journey, and live `gemini-3.5-flash-lite` natural-language Genie journey with screenshots in `docs/screenshots/`).
-- **Pending**: Render backend deployment (Phase 9C) and Vercel frontend deployment (Phase 9D).
+- **Live Web App (Vercel)**: `https://twiggy-genie-tau-sable.vercel.app`
+- **Live Backend API (Render)**: `https://twiggy-genie-backend-jtw8.onrender.com`
+- **Remote Streamable HTTP MCP**: `https://twiggy-genie-backend-jtw8.onrender.com/mcp`
+- **Evaluation Token Endpoint**: `https://twiggy-genie-backend-jtw8.onrender.com/api/eval/token`
+
+### Connect an External MCP Client
+1. Mint an isolated evaluator bearer token:
+   ```bash
+   curl -s -X POST https://twiggy-genie-backend-jtw8.onrender.com/api/eval/token \
+     -H "Content-Type: application/json" \
+     -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+   ```
+2. Configure your MCP client (e.g., Claude Desktop, Cursor, or MCP Inspector) with Streamable HTTP:
+   ```json
+   {
+     "mcpServers": {
+       "twiggy-genie": {
+         "url": "https://twiggy-genie-backend-jtw8.onrender.com/mcp",
+         "headers": {
+           "Authorization": "Bearer <YOUR_EVAL_TOKEN>"
+         }
+       }
+     }
+   }
+   ```
+
+## Verification & Deployment Status (Dec 23, 2026)
+
+- **GitHub Repository**: `https://github.com/vivekpallagani1/twiggy-genie` (public `main`, CI run `51270368683` passed).
+- **Neon Production Database**: `twiggy-genie-prod` (PostgreSQL `16.16`, AWS Singapore, Free plan, `twiggy_genie` with SSL required, Alembic `0004_phase8_user_preferences`, `120` restaurants / `3,000` dishes / `0` initial user rows).
+- **Phase 9E Production E2E**: Verified live Vercel + Render + Neon + Gemini (`gemini-3.5-flash-lite`), same-origin `/api/[...path]` proxy, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, all `14` remote `/mcp` tools, `PLACED → DELIVERED` live order tracking, G2 preference learning, and a 7-case bounded production smoke eval (`7/7` passed, `0` safety violations). Official 40-intent baseline (`35/40 = 87.5%`) preserved.
+- **Free-Tier Limitations**: Render Free tier (`512 MB` RAM, `0.1` CPU) spins down after 15m idle (~30–60s cold start); `FORWARDED_ALLOW_IPS=127.0.0.1` is kept restrictive until Render proxy CIDRs are verified.
 
 ## Submission Note
 
