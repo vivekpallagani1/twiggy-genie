@@ -6,54 +6,65 @@ import type { GenieAnimationState } from "@/components/GlobalGenieProvider";
 interface GenieCharacterProps {
   state: GenieAnimationState;
   mouthOpen?: boolean;
-  size?: "sm" | "md";
+  audioLevel?: number;
+  size?: "sm" | "md" | "floating" | "expanded";
 }
 
+const SIZE_CLASSES: Record<NonNullable<GenieCharacterProps["size"]>, string> = {
+  sm: "w-16 h-16",
+  md: "w-28 h-28",
+  floating: "w-28 h-28 sm:w-48 sm:h-48",
+  expanded: "w-[184px] h-[184px] sm:w-[252px] sm:h-[252px]",
+};
+
 /**
- * Original 2.5D layered SVG + CSS animated Twiggy Genie character and golden magical lamp.
- * Connects facial expressions, blinking, speech-synchronized mouth movement, hand gestures,
- * smoke tail, and lamp emergence directly to live agent/voice state.
+ * Original 2.5D layered SVG + CSS animated Blue Magical Genie character & golden lamp.
+ * Features blue skin shading, black hair topknot, dark eyebrows, small beard & moustache,
+ * pointed ears, red/maroon waistcoat with golden trim, golden wrist cuffs & waist sash,
+ * curved blue magical tail, ornate golden lamp, and state-driven pose/expression animations.
  */
-export function GenieCharacter({ state, mouthOpen = false, size = "md" }: GenieCharacterProps) {
-  const dim = size === "sm" ? 64 : 112;
+export function GenieCharacter({
+  state,
+  mouthOpen = false,
+  audioLevel = 0,
+  size = "md",
+}: GenieCharacterProps) {
+  const sizeClass = SIZE_CLASSES[size];
 
   if (state === "minimized") {
     return (
       <div
-        className="relative flex items-center justify-center select-none"
-        style={{ width: dim, height: dim }}
+        className={`relative flex items-center justify-center select-none ${SIZE_CLASSES.sm}`}
+        data-genie-state="minimized"
         aria-label="Minimized Genie Lamp"
       >
         <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-md">
           <defs>
             <linearGradient id="lampGold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FDE68A" />
+              <stop offset="0%" stopColor="#FEF08A" />
               <stop offset="45%" stopColor="#F59E0B" />
               <stop offset="100%" stopColor="#B45309" />
             </linearGradient>
             <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#F97316" stopOpacity="0.45" />
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#F97316" stopOpacity="0" />
             </radialGradient>
           </defs>
           <circle cx="60" cy="62" r="46" fill="url(#lampGlow)" />
-          {/* Magical wisp */}
           <path
             d="M84 44 C92 32, 82 22, 90 14"
             fill="none"
-            stroke="#FB923C"
-            strokeWidth="3"
+            stroke="#38BDF8"
+            strokeWidth="3.2"
             strokeLinecap="round"
             className="genie-sparkle"
           />
-          {/* Lamp body */}
           <path
             d="M28 70 C28 54, 44 48, 60 48 C76 48, 86 58, 96 50 C102 45, 108 48, 102 56 C94 68, 82 82, 60 82 C40 82, 28 78, 28 70 Z"
             fill="url(#lampGold)"
             stroke="#92400E"
             strokeWidth="2"
           />
-          {/* Handle */}
           <path
             d="M30 66 C18 66, 16 50, 28 50 C34 50, 36 56, 34 60"
             fill="none"
@@ -61,182 +72,262 @@ export function GenieCharacter({ state, mouthOpen = false, size = "md" }: GenieC
             strokeWidth="5"
             strokeLinecap="round"
           />
-          {/* Lid + finial */}
           <ellipse cx="58" cy="48" rx="14" ry="5" fill="#FBBF24" stroke="#92400E" strokeWidth="1.5" />
           <circle cx="58" cy="40" r="4" fill="#FDE68A" stroke="#92400E" strokeWidth="1.5" />
-          {/* Base */}
-          <path
-            d="M44 82 L76 82 L82 92 L38 92 Z"
-            fill="url(#lampGold)"
-            stroke="#92400E"
-            strokeWidth="2"
-          />
+          <path d="M44 82 L76 82 L82 92 L38 92 Z" fill="url(#lampGold)" stroke="#92400E" strokeWidth="2" />
         </svg>
       </div>
     );
   }
 
+  const isDisabled = state === "disabled";
+  const isWake = state === "wake";
+  const isListening = state === "listening" || state === "followup_listening";
+  const isUnderstanding = state === "understanding";
+  const isExecuting = state === "executing";
+  const isNavigating = state === "navigating";
   const isSpeaking = state === "speaking";
-  const isListening = state === "listening" || state === "wake";
-  const isExecuting = state === "executing" || state === "navigating" || state === "confirming";
-  const isError = state === "error";
+  const isClarifying = state === "clarifying";
+  const isConfirming = state === "confirming";
   const isSuccess = state === "success";
-  const isClarifying = state === "clarifying" || state === "understanding";
+  const isError = state === "error";
 
-  const bodyAnimClass = isExecuting
-    ? "genie-float-active"
-    : isListening
-      ? "genie-lean"
-      : "genie-float";
+  const bodyAnimClass = isDisabled
+    ? "opacity-85"
+    : isExecuting || isNavigating
+      ? "genie-float-active"
+      : isListening
+        ? "genie-lean"
+        : "genie-float";
+
+  const ringRadius = isListening ? 56 + Math.min(14, Math.round(audioLevel * 0.14)) : 56;
 
   return (
     <div
-      className={`relative flex items-center justify-center select-none ${bodyAnimClass}`}
-      style={{ width: dim, height: dim }}
+      className={`relative flex items-center justify-center select-none overflow-visible ${sizeClass} ${bodyAnimClass}`}
       data-genie-state={state}
       aria-label={`Genie character (${state})`}
     >
-      <svg viewBox="0 0 140 140" className="w-full h-full drop-shadow-lg overflow-visible">
+      <svg viewBox="-6 -8 162 162" className="w-full h-full drop-shadow-lg overflow-visible">
         <defs>
-          <radialGradient id="auraGrad" cx="50%" cy="45%" r="50%">
-            <stop offset="0%" stopColor="#FB923C" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#F97316" stopOpacity="0" />
+          <radialGradient id="blueAura" cx="50%" cy="45%" r="52%">
+            <stop offset="0%" stopColor={isDisabled ? "#94A3B8" : "#38BDF8"} stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FDBA74" />
-            <stop offset="100%" stopColor="#EA580C" />
+          <radialGradient id="blueSkin" cx="42%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#7DD3FC" />
+            <stop offset="55%" stopColor="#0EA5E9" />
+            <stop offset="100%" stopColor="#0369A1" />
+          </radialGradient>
+          <linearGradient id="waistcoatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#DC2626" />
+            <stop offset="60%" stopColor="#991B1B" />
+            <stop offset="100%" stopColor="#7F1D1D" />
           </linearGradient>
-          <linearGradient id="tunicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FB923C" />
-            <stop offset="60%" stopColor="#EA580C" />
-            <stop offset="100%" stopColor="#C2410C" />
-          </linearGradient>
-          <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#FDE68A" />
+          <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FEF08A" />
             <stop offset="50%" stopColor="#F59E0B" />
-            <stop offset="100%" stopColor="#D97706" />
+            <stop offset="100%" stopColor="#B45309" />
           </linearGradient>
-          <linearGradient id="smokeTail" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FDBA74" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#FDE68A" stopOpacity="0.2" />
+          <linearGradient id="blueTailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#0EA5E9" />
+            <stop offset="70%" stopColor="#38BDF8" stopOpacity="0.8" />
+            <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.25" />
           </linearGradient>
         </defs>
 
-        {/* Magical Aura */}
-        <circle cx="70" cy="68" r="62" fill="url(#auraGrad)" />
+        {/* Magical Aura + Real Audio-Reactive Listening Waveform Ring */}
+        <circle cx="75" cy="70" r="64" fill="url(#blueAura)" />
+        {isListening && (
+          <circle
+            cx="75"
+            cy="70"
+            r={ringRadius}
+            fill="none"
+            stroke="#38BDF8"
+            strokeOpacity={audioLevel > 4 ? 0.65 : 0.25}
+            strokeWidth={audioLevel > 4 ? 2.8 : 1.5}
+            strokeDasharray="6 4"
+          />
+        )}
 
-        {/* Sparkle particles */}
-        {(isExecuting || isSuccess || isListening) && (
+        {/* Sparkle Particles */}
+        {(isExecuting || isSuccess || isWake || isListening || isUnderstanding || isNavigating) && (
           <g className="genie-sparkle">
-            <path d="M22 34 L25 26 L28 34 L36 37 L28 40 L25 48 L22 40 L14 37 Z" fill="#FBBF24" />
-            <path d="M112 28 L114 22 L116 28 L122 30 L116 32 L114 38 L112 32 L106 30 Z" fill="#FDE68A" />
-            <circle cx="118" cy="78" r="3" fill="#FB923C" />
+            <path d="M22 32 L25 24 L28 32 L36 35 L28 38 L25 46 L22 38 L14 35 Z" fill="#FBBF24" />
+            <path d="M122 26 L124 20 L126 26 L132 28 L126 30 L124 36 L122 30 L116 28 Z" fill="#FDE68A" />
+            <circle cx="126" cy="78" r="3" fill="#38BDF8" />
           </g>
         )}
 
-        {/* Magical Smoke Tail */}
-        <path
-          d="M52 104 C50 118, 84 122, 74 134 C66 138, 86 132, 92 122 C96 114, 88 106, 88 102 Z"
-          fill="url(#smokeTail)"
-        />
-
-        {/* Torso / Golden-Orange Tunic */}
-        <path
-          d="M44 74 C44 64, 96 64, 96 74 L90 106 C80 110, 60 110, 50 106 Z"
-          fill="url(#tunicGrad)"
-          stroke="#9A3412"
-          strokeWidth="1.5"
-        />
-        {/* Golden Sash */}
-        <path d="M48 96 Q70 103 92 96 L90 104 Q70 110 50 104 Z" fill="url(#goldTrim)" />
-
-        {/* Left Arm + Golden Cuff + Hand */}
-        <g className={isExecuting || state === "wake" ? "genie-hand-wave" : ""}>
+        {/* Small Golden Lamp at tail base */}
+        <g transform="translate(88, 114) scale(0.45)">
           <path
-            d="M46 74 C32 78, 26 88, 30 96"
+            d="M10 34 C10 18, 28 12, 46 12 C64 12, 74 22, 84 14 C90 9, 96 12, 90 20 C82 32, 70 46, 46 46 C26 46, 10 42, 10 34 Z"
+            fill="url(#goldMetal)"
+            stroke="#78350F"
+            strokeWidth="2.5"
+          />
+          <path d="M30 46 L62 46 L68 56 L24 56 Z" fill="url(#goldMetal)" stroke="#78350F" strokeWidth="2.5" />
+        </g>
+
+        {/* Curved Blue Magical Tail */}
+        <path
+          d="M58 104 C54 118, 74 134, 96 124 C108 118, 104 106, 94 112 C86 116, 86 106, 90 100 Z"
+          fill="url(#blueTailGrad)"
+          className={isDisabled ? "" : "genie-tail-sway"}
+        />
+
+        {/* Upper Body + Red/Maroon Waistcoat + Gold Trim */}
+        <path
+          d="M46 72 C46 62, 104 62, 104 72 L96 104 C84 109, 66 109, 54 104 Z"
+          fill="url(#waistcoatRed)"
+          stroke="#450A0A"
+          strokeWidth="1.6"
+        />
+        {/* Open chest V + gold trim */}
+        <path d="M62 67 L75 88 L88 67 Z" fill="url(#blueSkin)" />
+        <path d="M61 67 L75 90 L89 67" fill="none" stroke="url(#goldMetal)" strokeWidth="2.6" strokeLinejoin="round" />
+
+        {/* Golden Waist Sash */}
+        <path d="M52 96 Q75 103 98 96 L96 105 Q75 112 54 105 Z" fill="url(#goldMetal)" stroke="#92400E" strokeWidth="1" />
+
+        {/* Left Arm + Golden Wrist Cuff + Expressive Hand */}
+        <g
+          className={
+            isWake
+              ? "genie-hand-wave"
+              : isListening
+                ? "genie-hand-to-ear"
+                : isExecuting
+                  ? "genie-hand-wave"
+                  : ""
+          }
+        >
+          <path
+            d="M48 74 C32 76, 24 84, 28 94"
             fill="none"
-            stroke="url(#skinGrad)"
+            stroke="url(#blueSkin)"
             strokeWidth="10"
             strokeLinecap="round"
           />
-          <rect x="24" y="88" width="11" height="5" rx="2" fill="url(#goldTrim)" transform="rotate(-25 29 90)" />
-          <circle cx="27" cy="97" r="5.5" fill="#FDBA74" stroke="#C2410C" strokeWidth="1" />
+          <rect x="22" y="86" width="11" height="5.5" rx="2" fill="url(#goldMetal)" transform="rotate(-25 27 89)" />
+          <circle cx="25" cy="96" r="5.8" fill="#38BDF8" stroke="#0369A1" strokeWidth="1.2" />
         </g>
 
-        {/* Right Arm + Golden Cuff + Hand */}
-        <g className={isSpeaking || isExecuting ? "genie-hand-gesture" : ""}>
+        {/* Right Arm + Golden Wrist Cuff + Expressive Hand */}
+        <g
+          className={
+            isUnderstanding
+              ? "genie-hand-to-chin"
+              : isSpeaking || isExecuting || isConfirming || isNavigating || isClarifying
+                ? "genie-hand-gesture"
+                : isSuccess
+                  ? "genie-thumbs-up"
+                  : ""
+          }
+        >
           <path
-            d="M94 74 C108 76, 114 84, 112 92"
+            d="M102 74 C116 74, 124 82, 120 92"
             fill="none"
-            stroke="url(#skinGrad)"
+            stroke="url(#blueSkin)"
             strokeWidth="10"
             strokeLinecap="round"
           />
-          <rect x="106" y="86" width="11" height="5" rx="2" fill="url(#goldTrim)" transform="rotate(20 111 88)" />
-          <circle cx="113" cy="94" r="5.5" fill="#FDBA74" stroke="#C2410C" strokeWidth="1" />
+          <rect x="114" y="84" width="11" height="5.5" rx="2" fill="url(#goldMetal)" transform="rotate(20 119 87)" />
+          <circle cx="121" cy="94" r="5.8" fill="#38BDF8" stroke="#0369A1" strokeWidth="1.2" />
         </g>
 
-        {/* Head */}
-        <g transform={isClarifying ? "rotate(-4 70 46)" : isListening ? "rotate(4 70 46)" : ""}>
-          {/* Ears */}
-          <ellipse cx="47" cy="48" rx="4" ry="7" fill="#FB923C" />
-          <ellipse cx="93" cy="48" rx="4" ry="7" fill="#FB923C" />
+        {/* Head Group */}
+        <g
+          transform={
+            isClarifying || isListening
+              ? "rotate(-5 75 46)"
+              : isUnderstanding
+                ? "rotate(3 75 46)"
+                : ""
+          }
+        >
+          {/* Pointed Ears + Gold Earring */}
+          <path d="M51 44 L41 39 L49 54 Z" fill="url(#blueSkin)" stroke="#0369A1" strokeWidth="1" />
+          <path d="M99 44 L109 39 L101 54 Z" fill="url(#blueSkin)" stroke="#0369A1" strokeWidth="1" />
+          <circle cx="46" cy="53" r="2.6" fill="none" stroke="#FBBF24" strokeWidth="1.6" />
+
+          {/* Black Hair Topknot / Ponytail */}
+          <path
+            d="M72 18 C64 4, 88 2, 84 16 C81 22, 74 22, 72 18 Z"
+            fill="#0F172A"
+            stroke="#020617"
+            strokeWidth="1.2"
+          />
+          <rect x="70" y="19" width="10" height="4" rx="2" fill="url(#goldMetal)" />
+
           {/* Face */}
-          <ellipse cx="70" cy="47" rx="21" ry="23" fill="url(#skinGrad)" stroke="#C2410C" strokeWidth="1.2" />
+          <ellipse cx="75" cy="46" rx="22" ry="24" fill="url(#blueSkin)" stroke="#0369A1" strokeWidth="1.4" />
+          {/* Hairline */}
+          <path d="M54 36 C60 22, 90 22, 96 36 C86 28, 64 28, 54 36 Z" fill="#0F172A" />
 
-          {/* Ornate Turban */}
+          {/* Dark Expressive Eyebrows */}
           <path
-            d="M46 36 C46 18, 94 18, 94 36 C86 30, 54 30, 46 36 Z"
-            fill="url(#tunicGrad)"
-            stroke="#9A3412"
-            strokeWidth="1.5"
-          />
-          <path d="M47 34 Q70 28 93 34" fill="none" stroke="url(#goldTrim)" strokeWidth="4" strokeLinecap="round" />
-          <circle cx="70" cy="24" r="4.5" fill="#FDE68A" stroke="#B45309" strokeWidth="1.2" />
-
-          {/* Eyebrows */}
-          <path
-            d={isError ? "M56 39 Q61 42 65 40" : isClarifying ? "M56 38 Q61 34 65 38" : "M56 39 Q61 36 65 39"}
+            d={
+              isError
+                ? "M59 38 Q64 41 69 39"
+                : isClarifying || isUnderstanding
+                  ? "M59 37 Q64 33 69 37"
+                  : isWake
+                    ? "M59 35 Q64 31 69 35"
+                    : "M59 38 Q64 35 69 38"
+            }
             fill="none"
-            stroke="#431407"
-            strokeWidth="2.2"
+            stroke="#0F172A"
+            strokeWidth="2.5"
             strokeLinecap="round"
           />
           <path
-            d={isError ? "M75 40 Q79 42 84 39" : "M75 39 Q79 36 84 39"}
+            d={
+              isError
+                ? "M81 39 Q86 41 91 38"
+                : isWake
+                  ? "M81 35 Q86 31 91 35"
+                  : "M81 38 Q86 35 91 38"
+            }
             fill="none"
-            stroke="#431407"
-            strokeWidth="2.2"
+            stroke="#0F172A"
+            strokeWidth="2.5"
             strokeLinecap="round"
           />
 
-          {/* Eyes (with blinking) */}
-          <g className="genie-blink">
-            <ellipse cx="61" cy="45" rx="3.5" ry="4" fill="#FFFFFF" />
-            <circle cx="61.5" cy="45" r="2.1" fill="#1E293B" />
-            <circle cx="62.2" cy="44.2" r="0.8" fill="#FFFFFF" />
+          {/* Large Expressive Eyes + Blinking Eyelids */}
+          <g className={isDisabled ? "" : "genie-blink"}>
+            <ellipse cx="65" cy="45" rx="4.4" ry={isWake ? 5.2 : 4.6} fill="#FFFFFF" />
+            <circle cx="65.6" cy="45" r="2.4" fill="#0F172A" />
+            <circle cx="66.5" cy="44" r="0.9" fill="#FFFFFF" />
 
-            <ellipse cx="79" cy="45" rx="3.5" ry="4" fill="#FFFFFF" />
-            <circle cx="79.5" cy="45" r="2.1" fill="#1E293B" />
-            <circle cx="80.2" cy="44.2" r="0.8" fill="#FFFFFF" />
+            <ellipse cx="85" cy="45" rx="4.4" ry={isWake ? 5.2 : 4.6} fill="#FFFFFF" />
+            <circle cx="85.6" cy="45" r="2.4" fill="#0F172A" />
+            <circle cx="86.5" cy="44" r="0.9" fill="#FFFFFF" />
           </g>
 
           {/* Nose */}
-          <path d="M70 46 Q72 51 69 53" fill="none" stroke="#9A3412" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M75 46 Q77 51 74 53" fill="none" stroke="#0369A1" strokeWidth="1.6" strokeLinecap="round" />
 
-          {/* Mouth (speech-synced or expression-driven) */}
+          {/* Small Moustache & Beard */}
+          <path d="M64 55 Q70 53 75 55 Q80 53 86 55" fill="none" stroke="#0F172A" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M69 65 Q75 73 81 65 Q75 68 69 65 Z" fill="#0F172A" />
+
+          {/* Mouth (speech-synced & expression-driven) */}
           {isSpeaking && mouthOpen ? (
-            <ellipse cx="70" cy="58" rx="6" ry="4.2" fill="#7C2D12" />
+            <ellipse cx="75" cy="59" rx="6" ry="4.2" fill="#7F1D1D" stroke="#0F172A" strokeWidth="1" />
           ) : isError ? (
-            <path d="M63 60 Q70 55 77 60" fill="none" stroke="#7C2D12" strokeWidth="2.2" strokeLinecap="round" />
-          ) : isClarifying ? (
-            <circle cx="70" cy="58" r="2.8" fill="#7C2D12" />
+            <path d="M68 61 Q75 56 82 61" fill="none" stroke="#0F172A" strokeWidth="2.1" strokeLinecap="round" />
+          ) : isClarifying || isUnderstanding ? (
+            <circle cx="75" cy="59" r="2.5" fill="#0F172A" />
           ) : (
             <path
-              d={isSuccess || state === "wake" ? "M61 56 Q70 65 79 56" : "M63 57 Q70 62 77 57"}
+              d={isSuccess || isWake ? "M66 57 Q75 66 84 57" : "M68 58 Q75 63 82 58"}
               fill="none"
-              stroke="#7C2D12"
-              strokeWidth="2.2"
+              stroke="#0F172A"
+              strokeWidth="2.1"
               strokeLinecap="round"
             />
           )}

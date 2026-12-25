@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Clock, MapPin, Search, Sparkles, Star } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { FoodImage } from "@/components/FoodImage";
@@ -24,7 +25,22 @@ const CUISINE_CATEGORIES = [
 ];
 
 export default function RestaurantsPage() {
-  const { user } = useAuth();
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+          <Spinner label="Loading restaurants..." />
+        </div>
+      }
+    >
+      <RestaurantsPageContent />
+    </Suspense>
+  );
+}
+
+function RestaurantsPageContent() {
+  const { user, loading: authLoading } = useAuth();
+  const searchParams = useSearchParams();
   const [items, setItems] = useState<RestaurantOut[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -37,13 +53,32 @@ export default function RestaurantsPage() {
   const [minRating, setMinRating] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
 
+  const cityInitializedRef = useRef(false);
+  const requestSeqRef = useRef(0);
+
   useEffect(() => {
-    if (user?.city && !city) {
+    const qParam = searchParams.get("q") || "";
+    const cParam = searchParams.get("cuisine") || "";
+    const cityParam = searchParams.get("city") || "";
+    if (qParam) setQuery(qParam);
+    if (cParam) setCuisine(cParam);
+    if (cityParam) {
+      cityInitializedRef.current = true;
+      setCity(cityParam);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (authLoading || cityInitializedRef.current) return;
+    cityInitializedRef.current = true;
+    if (user?.city) {
       setCity(user.city);
     }
-  }, [user?.city, city]);
+  }, [authLoading, user?.city]);
 
   const fetchRestaurants = useCallback(async () => {
+    if (authLoading) return;
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -56,14 +91,18 @@ export default function RestaurantsPage() {
         open_only: openOnly || undefined,
         limit: 30,
       });
+      if (seq !== requestSeqRef.current) return;
       setItems(res.items);
       setTotal(res.total);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(err instanceof ApiClientError ? err.message : "Failed to load restaurants.");
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, [city, query, cuisine, priceBand, minRating, openOnly]);
+  }, [authLoading, city, query, cuisine, priceBand, minRating, openOnly]);
 
   useEffect(() => {
     void fetchRestaurants();

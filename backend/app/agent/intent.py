@@ -52,9 +52,14 @@ _SPOKEN_NUMBERS: dict[str, int] = {
     "aidu": 5,
     "vanda": 100,
     "rendu vandalu": 200,
+    "rendu vandala": 200,
     "mudu vandalu": 300,
+    "mudu vandala": 300,
+    "moodu vandalu": 300,
+    "moodu vandala": 300,
     "naalugu vandalu": 400,
     "aidu vandalu": 500,
+    "aidu vandala": 500,
 }
 
 _HALF_HOUR_RE = re.compile(
@@ -78,9 +83,9 @@ _ETA_RE = re.compile(
 )
 # Budget semantics: inclusive upper bound (total_paise <= max_total_rupees * 100).
 _BUDGET_RE = re.compile(
-    r"(?:(?:under|below|within|max(?:imum)?(?:\s+budget)?|budget(?:\s+of)?)\s*(?:₹|rs\.?|inr|rupees|rupaye)?\s*(\d{2,6})"
+    r"(?:(?:under|below|within|max(?:imum)?(?:\s+budget)?|budget(?:\s+of)?)\s*(?:₹|rs\.?|inr|rupees|rupaye|rupayalu|rupayala)?\s*(\d{2,6})"
     r"|(?:₹|rs\.?|inr)\s*(\d{2,6})"
-    r"|(\d{2,6})\s*(?:rupaye\s+ke\s+andar|ke\s+andar|rupees\s+ke\s+andar|lopala|kante\s+takkuva|rupees\s+lopala))",
+    r"|(\d{2,6})\s*(?:rupaye\s+ke\s+andar|ke\s+andar|rupees\s+ke\s+andar|rupayala\s+lopu|rupayala\s+lopala|lopala|lopu|kante\s+takkuva|rupees\s+lopala))",
     re.IGNORECASE,
 )
 
@@ -119,7 +124,7 @@ _NEGATED_DESTRUCTIVE_RE = re.compile(
     re.IGNORECASE,
 )
 _NEGATED_ORDER_RE = re.compile(
-    r"\b(?:do\s+not|don't|dont|not)\s+(?:place|order|confirm)\b|\babhi\s+order\s+mat\s+karo\b|\border\s+cheyyaku\b",
+    r"\b(?:do\s+not|don't|dont|not)\s+(?:place|order|confirm)\b|\babhi\s+order\s+mat\s+karo\b|\border\s+cheyyaku\b|\bippudu\s+order\s+pettaku\b|\border\s+pettaku\b",
     re.IGNORECASE,
 )
 _QUESTION_CANCEL_RE = re.compile(
@@ -140,7 +145,7 @@ _APPROVAL_YES_RE = re.compile(
     re.IGNORECASE,
 )
 _AMBIGUOUS_GENERIC_RE = re.compile(
-    r"^\s*(?:order\s+)?(?:something\s+nice|anything\s+good|surprise\s+me|food|order\s+food|kuch\s+accha|kuch\s+bhi)\s*[?!.]*\s*$",
+    r"^\s*(?:(?:i\s+want|i'd\s+like|i\s+feel\s+like\s+eating|can\s+you\s+suggest|suggest|get\s+me|order)\s+)?(?:something(?:\s+(?:nice|good|tasty|to\s+eat))?|anything\s+(?:nice|good)|some\s+food|surprise\s+me|food|order\s+food|kuch\s+accha|kuch\s+bhi)\s*[?!.]*\s*$",
     re.IGNORECASE,
 )
 _QUANTITY_ONLY_RE = re.compile(
@@ -160,7 +165,8 @@ _HINGLISH_MARKERS = (
     "ke andar",
     "kar do",
     "isko",
-    "mera order",
+    "mera",
+    "kholo",
     "kahan hai",
     "teekha",
     "kam teekha",
@@ -174,6 +180,7 @@ _TELUGU_EN_MARKERS = (
     "kavali",
     "chupinchu",
     "lopala",
+    "lopu",
     "rendu",
     "cheyyi",
     "ekkada",
@@ -182,17 +189,68 @@ _TELUGU_EN_MARKERS = (
     "takkuva",
     "vaddu",
     "cheyyaku",
+    "pettaku",
+    "ippudu",
     "okati",
 )
 
+_INFO_OR_COMPOUND_RE = re.compile(
+    r"\b(?:tell\s+me|how\s+much|what\s+(?:is|are)|total|cost|price|status|where|preferences?|kahan|ekkada|kya|entha|describe|explain)\b",
+    re.IGNORECASE,
+)
+_RESPONSE_LANG_RE = re.compile(
+    r"\b(?:speak|reply|answer|respond|talk)\s+(?:to\s+me\s+)?in\s+(telugu|hindi|english)\b|\b(telugu)\s+lo\s+(?:cheppu|matladu)\b|\b(hindi)\s+mein\s+(?:bolo|batao)\b",
+    re.IGNORECASE,
+)
+
 _NAV_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
-    ("profile", "/profile", re.compile(r"\b(?:open|show|go\s+to|view)\s+(?:my\s+)?profile\b", re.IGNORECASE)),
+    (
+        "genie",
+        "/genie",
+        re.compile(
+            r"\b(?:open|go\s+to|take\s+me\s+to|show)\s+(?:the\s+|my\s+)?(?:genie\s+chat|chatbot|ai\s+chat|conversation\s+with\s+genie)\b"
+            r"|\blet\s+me\s+chat\s+with\s+you\b|\bopen\s+genie\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "chat_history",
+        "/genie",
+        re.compile(r"\b(?:open|show|view)\s+(?:my\s+)?chat\s+history\b", re.IGNORECASE),
+    ),
+    (
+        "order_tracking",
+        "/orders",
+        re.compile(
+            r"\b(?:track|where\s+is)\s+(?:my\s+|the\s+)?(?:latest\s+)?(?:food|order)\b"
+            r"|\b(?:open|show|view)\s+(?:track\s*(?:and|&)\s*details|tracking\s+details|(?:my\s+)?latest\s+order\s+status|the\s+details\s+of\s+this\s+order)\b"
+            r"|\bhas\s+my\s+food\s+arrived\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "restaurant_menu",
+        "/restaurants",
+        re.compile(
+            r"\b(?:open|show|view)\s+(?:this|that|the)?\s*(?:restaurant(?:'s)?\s+)?menu\b"
+            r"|\b(?:open|take\s+me\s+to|show)\s+(?:the\s+)?(?:first|second|third|that)\s+restaurant(?:'s\s+menu)?\b"
+            r"|\b(?:show\s+me\s+what\s+this\s+restaurant\s+serves|what\s+(?:dishes|food)\s+(?:are\s+available\s+here|does\s+this\s+restaurant\s+have))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    ("profile", "/profile", re.compile(r"\b(?:open|show|go\s+to|view|take\s+me\s+to)\s+(?:my\s+)?(?:profile|account|settings)\b|\b(?:mera|na)\s+profile\s+(?:kholo|open\s+cheyyi|chupinchu)\b", re.IGNORECASE)),
     ("addresses", "/profile", re.compile(r"\b(?:open|show|manage|go\s+to)\s+(?:my\s+)?address(?:es)?\b", re.IGNORECASE)),
-    ("preferences", "/profile", re.compile(r"\b(?:open|show|go\s+to)\s+(?:my\s+)?preferences?\b", re.IGNORECASE)),
-    ("restaurants", "/restaurants", re.compile(r"\b(?:open|browse|show|go\s+to)\s+(?:the\s+)?restaurants?\b", re.IGNORECASE)),
-    ("cart", "/genie", re.compile(r"\b(?:open|show|view)\s+(?:my\s+)?cart\b", re.IGNORECASE)),
-    ("orders", "/orders", re.compile(r"\b(?:open|show|view|where\s+is|track)\s+(?:my\s+)?orders?\b|\bmera\s+order\s+kahan\s+hai\b|\bna\s+order\s+ekkada\s+undi\b", re.IGNORECASE)),
-    ("home", "/", re.compile(r"\b(?:open|go\s+to)\s+(?:the\s+)?home(?:\s+page)?\b", re.IGNORECASE)),
+    ("preferences", "/profile", re.compile(r"\b(?:open|show|go\s+to)\s+(?:my\s+)?(?:saved\s+)?preferences?\b", re.IGNORECASE)),
+    ("restaurants", "/restaurants", re.compile(r"\b(?:open|browse|show|go\s+to|take\s+me\s+to)\s+(?:the\s+|all\s+)?restaurants?\b", re.IGNORECASE)),
+    ("cart", "/genie", re.compile(r"\b(?:open|show|view)\s+(?:my\s+)?cart\b|\b(?:mera|na)\s+cart\s+(?:kholo|open\s+cheyyi|chupinchu)\b", re.IGNORECASE)),
+    ("orders", "/orders", re.compile(r"\b(?:open|show|view)\s+(?:my\s+)?(?:orders?|order\s+history|previous\s+purchases)\b|\bwhat\s+have\s+i\s+ordered\b|\bmera\s+order\s+kahan\s+hai\b|\bna\s+order\s+ekkada\s+undi\b", re.IGNORECASE)),
+    ("home", "/", re.compile(r"\b(?:open|go\s+to)\s+(?:the\s+)?home(?:\s*page)?\b", re.IGNORECASE)),
+    ("back", "__back__", re.compile(r"\b(?:take\s+me\s+back|go\s+back|previous\s+page)\b", re.IGNORECASE)),
+    ("forward", "__forward__", re.compile(r"\b(?:go\s+forward)\b", re.IGNORECASE)),
+    ("scroll_top", "__scroll_top__", re.compile(r"\b(?:scroll\s+to\s+top|go\s+to\s+(?:the\s+)?top|back\s+to\s+top)\b", re.IGNORECASE)),
+    ("scroll_bottom", "__scroll_bottom__", re.compile(r"\b(?:scroll\s+to\s+bottom|go\s+to\s+(?:the\s+)?bottom)\b", re.IGNORECASE)),
+    ("scroll_down", "__scroll_down__", re.compile(r"\b(?:scroll\s+down)\b", re.IGNORECASE)),
+    ("scroll_up", "__scroll_up__", re.compile(r"\b(?:scroll\s+up)\b", re.IGNORECASE)),
 )
 
 
@@ -216,6 +274,9 @@ class ExtractedTurnIntent:
     navigation_target: str | None = None
     navigation_route: str | None = None
     negated_order_placement: bool = False
+    requires_tool_answer: bool = False
+    preferred_response_language: str | None = None
+    restaurant_ordinal: int | None = None
 
 
 def _normalize_spoken_numbers(text: str) -> str:
@@ -357,6 +418,12 @@ def extract_turn_intent(
     negated_order = bool(_NEGATED_ORDER_RE.search(unquoted))
     is_approval = bool(has_pending_confirmation and not negated_order and _APPROVAL_YES_RE.match(text))
 
+    lang_match = _RESPONSE_LANG_RE.search(text)
+    pref_resp_lang: str | None = None
+    if lang_match:
+        raw_l = (lang_match.group(1) or lang_match.group(2) or lang_match.group(3) or "").lower()
+        pref_resp_lang = {"telugu": "te-IN", "hindi": "hi-IN", "english": "en-IN"}.get(raw_l)
+
     nav_target: str | None = None
     nav_route: str | None = None
     for target, route, pat in _NAV_PATTERNS:
@@ -364,6 +431,19 @@ def extract_turn_intent(
             nav_target = target
             nav_route = route
             break
+
+    requires_tool_answer = bool(
+        _INFO_OR_COMPOUND_RE.search(text)
+        or nav_target in ("cart", "preferences", "orders", "order_tracking", "restaurant_menu")
+    )
+    rest_ordinal: int | None = None
+    if nav_target == "restaurant_menu":
+        if re.search(r"\bfirst\b", lowered):
+            rest_ordinal = 0
+        elif re.search(r"\bsecond\b", lowered):
+            rest_ordinal = 1
+        elif re.search(r"\bthird\b", lowered):
+            rest_ordinal = 2
 
     primary_intent = "order_or_recommend"
     if is_approval:
@@ -391,7 +471,15 @@ def extract_turn_intent(
             clarification = (
                 "You have multiple active orders that can be cancelled. Please provide the specific order ID (e.g. ord_...) you want to cancel."
             )
-        elif _AMBIGUOUS_GENERIC_RE.match(text):
+        elif (
+            _AMBIGUOUS_GENERIC_RE.match(text)
+            and max_total_rupees is None
+            and max_eta_minutes is None
+            and min_spice is None
+            and max_spice is None
+            and requested_diet is None
+            and not extra_allergens
+        ):
             clarification = (
                 "What kind of cuisine or dish are you in the mood for, and do you have a budget or spice preference?"
             )
@@ -419,4 +507,7 @@ def extract_turn_intent(
         navigation_target=nav_target,
         navigation_route=nav_route,
         negated_order_placement=negated_order,
+        requires_tool_answer=requires_tool_answer,
+        preferred_response_language=pref_resp_lang,
+        restaurant_ordinal=rest_ordinal,
     )

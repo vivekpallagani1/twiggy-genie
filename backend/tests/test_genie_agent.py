@@ -416,3 +416,234 @@ def test_genie_streaming_sse_and_constraint_persistence_after_clear_cart(
             )
         )
         assert turn.context["active_constraints"]["max_total_rupees"] == 300
+
+
+def test_genie_transcribe_validation(
+    live_server: tuple[str, TestClient],
+    monkeypatch,
+) -> None:
+    _base_url, client = live_server
+    unauth = client.post(
+        "/api/genie/transcribe",
+        files={"audio": ("voice.webm", b"dummy", "audio/webm")},
+    )
+    assert unauth.status_code == 401
+
+    headers, _user_id = _create_web_user(client, diet="veg")
+    bad_mime = client.post(
+        "/api/genie/transcribe",
+        headers=headers,
+        files={"audio": ("voice.txt", b"hello", "text/plain")},
+    )
+    assert bad_mime.status_code == 415
+
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+    try:
+        no_key = client.post(
+            "/api/genie/transcribe",
+            headers=headers,
+            files={"audio": ("voice.webm", b"1234", "audio/webm")},
+        )
+        assert no_key.status_code == 503
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
+
+
+def test_multilingual_and_back_navigation_intents() -> None:
+    from app.agent.intent import extract_turn_intent
+
+    back = extract_turn_intent("Take me back", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert back.primary_intent == "navigate"
+    assert back.navigation_target == "back"
+
+    hi = extract_turn_intent(
+        "Mujhe 300 rupaye ke andar veg food chahiye",
+        has_cart_or_selection=False,
+        has_pending_confirmation=False,
+    )
+    assert hi.max_total_rupees == 300
+    assert hi.requested_diet == "veg"
+    assert hi.detected_language == "hinglish"
+
+    te = extract_turn_intent(
+        "Naaku spicy vegetarian food kavali",
+        has_cart_or_selection=False,
+        has_pending_confirmation=False,
+    )
+    assert te.min_spice_level == 3
+    assert te.requested_diet == "veg"
+    assert te.detected_language == "te_en"
+
+    neg = extract_turn_intent(
+        "Don't order it yet",
+        has_cart_or_selection=True,
+        has_pending_confirmation=True,
+    )
+    assert neg.negated_order_placement is True
+    assert neg.is_conversational_approval is False
+
+
+def test_complete_catalogue_search_consistency_and_session_delete(
+    live_server: tuple[str, TestClient],
+) -> None:
+    """Verify 20+ catalogue dishes across 6 cities, spelling variants, pagination, and session isolation."""
+    from app.services import catalogue_service
+
+    _base_url, client = live_server
+    headers_a, _uid_a = _create_web_user(client, diet="nonveg")
+    headers_b, _uid_b = _create_web_user(client, diet="nonveg")
+
+    with get_session_factory()() as db:
+        # 20+ dishes across all 6 cities, including beyond first 5 results
+        sample_dishes = list(
+            db.scalars(
+                select(Dish)
+                .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+                .order_by(Dish.id.asc())
+                .limit(24)
+            ).all()
+        )
+        assert len(sample_dishes) >= 20
+        for d in sample_dishes:
+            rest = db.get(Restaurant, d.restaurant_id)
+            assert rest is not None
+            res = catalogue_service.search_dishes(
+                db, city=rest.city, dish_name=d.name, is_open=None, limit=50
+            )
+            assert any(item.id == d.id and item.price_paise == d.price_paise for item in res.items)
+
+        # Spelling variants & token reordering
+        for variant in ("Butter Paneer", "Biriyani", "Dosai", "Chana"):
+            v_res = catalogue_service.search_dishes(db, dish_name=variant, limit=10)
+            assert v_res.total >= 1, f"Expected matches for variant '{variant}'"
+
+        # Pagination metadata
+        page1 = catalogue_service.search_dishes(db, limit=5, offset=0)
+        assert page1.has_more is True
+        assert page1.next_offset == 5
+
+    # Session creation, cross-user delete isolation, and owner delete
+    sess = client.post("/api/genie/sessions", headers=headers_a, json={"title": "History Test"}).json()
+    sid = sess["id"]
+    assert client.delete(f"/api/genie/sessions/{sid}", headers=headers_b).status_code == 404
+    assert client.delete(f"/api/genie/sessions/{sid}", headers=headers_a).status_code == 204
+    assert client.get(f"/api/genie/sessions/{sid}", headers=headers_a).status_code == 404
+
+
+def test_combined_navigation_answering_language_and_app_context(
+    live_server: tuple[str, TestClient],
+) -> None:
+    """Verify combined nav+info does not short-circuit and passes preferred_language + app_context."""
+    from app.agent.intent import extract_turn_intent
+
+    combo = extract_turn_intent(
+        "Open my cart and tell me how much everything costs",
+        has_cart_or_selection=True,
+        has_pending_confirmation=False,
+    )
+    assert combo.navigation_target == "cart"
+    assert combo.requires_tool_answer is True
+
+    hi_cart = extract_turn_intent("Mera cart kholo", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert hi_cart.navigation_target == "cart"
+    assert hi_cart.detected_language == "hinglish"
+
+    te_prof = extract_turn_intent("Na profile open cheyyi", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert te_prof.navigation_target == "profile"
+
+    te_budget = extract_turn_intent(
+        "Naaku 300 rupayala lopu veg food chupinchu",
+        has_cart_or_selection=False,
+        has_pending_confirmation=False,
+    )
+    assert te_budget.max_total_rupees == 300
+    assert te_budget.requested_diet == "veg"
+
+    lang_cmd = extract_turn_intent("Speak in Telugu", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert lang_cmd.preferred_response_language == "te-IN"
+
+    base_url, client = live_server
+    headers, user_id = _create_web_user(client, diet="veg")
+    sess_id = client.post("/api/genie/sessions", headers=headers, json={"title": "Combo Nav"}).json()["id"]
+
+    fake_nav = FakeLLMProvider(
+        [
+            ProviderResponse(text="", tool_calls=[ToolCallRequest(id="tc_v", name="view_cart", arguments={})]),
+            ProviderResponse(text="Your cart currently has 0 items (₹0)."),
+        ]
+    )
+    with get_session_factory()() as db:
+        user = db.get(User, user_id)
+        assert user is not None
+        turn = asyncio.run(
+            orchestrator.run_genie_turn(
+                db,
+                user=user,
+                session_id=__import__("uuid").UUID(sess_id),
+                message="Open my cart and tell me how much everything costs",
+                preferred_language="te-IN",
+                app_context={"current_route": "/restaurants/R001", "restaurant_id": "R001"},
+                provider_factory=lambda _cfg: fake_nav,
+                settings=Settings(agent_mcp_base_url=base_url, gemini_api_key="fake-for-test"),
+            )
+        )
+        assert "view_cart" in fake_nav.seen_tool_names
+        assert turn.context["preferred_language"] == "te-IN"
+        assert turn.context["app_context"]["restaurant_id"] == "R001"
+        assert any(ev.event == "ui_action" and ev.data.get("target") == "cart" for ev in turn.events)
+
+
+def test_genie_chat_track_details_view_menu_and_scroll_intents(
+    live_server: tuple[str, TestClient],
+) -> None:
+    """Verify Genie Chat, Track & Details, View Menu, and scroll actions."""
+    from app.agent.intent import extract_turn_intent
+
+    genie_nav = extract_turn_intent("Open Genie Chat", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert genie_nav.navigation_target == "genie"
+
+    track_nav = extract_turn_intent("Open Track and Details", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert track_nav.navigation_target == "order_tracking"
+
+    menu_nav = extract_turn_intent("Open the first restaurant", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert menu_nav.navigation_target == "restaurant_menu"
+    assert menu_nav.restaurant_ordinal == 0
+
+    scroll_nav = extract_turn_intent("Scroll down", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert scroll_nav.navigation_target == "scroll_down"
+
+    base_url, client = live_server
+    headers, user_id = _create_web_user(client, diet="veg")
+    sess_id = client.post("/api/genie/sessions", headers=headers, json={"title": "Nav Test"}).json()["id"]
+
+    with get_session_factory()() as db:
+        user = db.get(User, user_id)
+        assert user is not None
+        turn_genie = asyncio.run(
+            orchestrator.run_genie_turn(
+                db,
+                user=user,
+                session_id=__import__("uuid").UUID(sess_id),
+                message="Open Genie Chat",
+                settings=Settings(agent_mcp_base_url=base_url, gemini_api_key="fake-for-test"),
+            )
+        )
+        assert any(ev.event == "ui_action" and ev.data.get("route") == "/genie" for ev in turn_genie.events)
+
+        turn_scroll = asyncio.run(
+            orchestrator.run_genie_turn(
+                db,
+                user=user,
+                session_id=__import__("uuid").UUID(sess_id),
+                message="Go to the top",
+                settings=Settings(agent_mcp_base_url=base_url, gemini_api_key="fake-for-test"),
+            )
+        )
+        assert any(
+            ev.event == "ui_action" and ev.data.get("type") == "scroll" and ev.data.get("target") == "scroll_top"
+            for ev in turn_scroll.events
+        )

@@ -399,6 +399,7 @@ async def search_dishes(
     max_eta_minutes: int | None = None,
     min_rating: float | None = None,
     extra_allergens: list[str] | None = None,
+    only_open: bool = True,
     limit: int = 15,
     offset: int = 0,
 ) -> DishSearchResponse:
@@ -417,7 +418,7 @@ async def search_dishes(
             session,
             city=effective_city,
             cuisine=cuisine,
-            is_open=True,
+            is_open=True if only_open else None,
             diet=effective_diet,
             exclude_allergens=combined_allergens or None,
             dish_name=dish_name,

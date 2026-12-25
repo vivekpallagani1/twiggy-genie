@@ -16,6 +16,7 @@ def build_system_instruction(
     context: dict[str, Any],
     preference_note: str | None = None,
     detected_language: str = "en",
+    preferred_language: str | None = None,
     primary_intent: str = "order_or_recommend",
     negated_order_placement: bool = False,
 ) -> str:
@@ -27,14 +28,9 @@ def build_system_instruction(
             user.default_budget_paise // 100 if user.default_budget_paise is not None else None
         ),
     }
-    lang_guidance = {
-        "hinglish": "The user wrote in Hinglish. Reply naturally in friendly Hinglish (Latin script) while keeping dish names and ₹ rupee amounts exact.",
-        "hi": "The user wrote in Hindi. Reply naturally in polite Hindi or clear Hinglish while keeping dish names and ₹ rupee amounts exact.",
-        "te_en": "The user wrote in Telugu-English. Reply naturally in friendly Telugu-English while keeping dish names and ₹ rupee amounts exact.",
-        "te": "The user wrote in Telugu. Reply naturally in polite Telugu or clear Telugu-English while keeping dish names and ₹ rupee amounts exact.",
-    }.get(
-        detected_language,
-        "Reply in concise, friendly English with exact INR (₹) amounts.",
+    lang_guidance = (
+        "Reply in clear, concise, natural English (India) with exact ₹ rupee amounts "
+        "and exact dish/restaurant names."
     )
     return (
         "You are Genie, Twiggy's AI food ordering assistant.\n"
@@ -45,8 +41,14 @@ def build_system_instruction(
         "- You CANNOT place orders autonomously. Always call `preview_order` when ready to order, show the exact preview, and wait for explicit user approval.\n"
         "- Never relax the user's profile diet or allergens.\n"
         "- If search_dishes returns 0 items, do NOT retry with looser constraints; explain clearly which constraints conflicted and ask whether the user wants to adjust budget, ETA, or spice.\n"
+        "- When searching for a specific dish, pass `dish_name` to `search_dishes`. If `has_more` is true and the exact dish is not on the first page, paginate using `offset: next_offset` before concluding it is unavailable.\n"
         "- When a delivery time limit (ETA) is given, pass max_eta_minutes to search_dishes / search_restaurants.\n"
         "- When the user explicitly asks to order and enough details exist, search, add a safe matching dish to cart, and call `preview_order` (do not stop at recommendations). Only list options without adding when the user asks to browse.\n"
+        "- Use SESSION CONTEXT for multi-turn follow-ups:\n"
+        "  * 'make it two' / 'isko do kar do' / 'quantity rendu cheyyi' / 'add one more': update the quantity of `last_selected_item` (or the sole item in `current_cart_summary`) via `update_cart`.\n"
+        "  * 'the second option' / 'something cheaper' / 'less spicy' / 'replace it with something cheaper': refer to `recommended_dishes` or search with stricter price/spice bounds and use `remove_from_cart` + `add_to_cart`.\n"
+        "  * 'same as yesterday': call `get_order_history` to inspect the user's recent orders and suggest or re-add those dishes.\n"
+        "  * If `negated_order_placement` is true ('don't order it yet'), do NOT call `preview_order` or trigger order placement.\n"
         "- If a request is ambiguous, ask ONE focused clarifying question.\n"
         f"- LANGUAGE: {lang_guidance}\n"
         + ("- NEGATED ORDERING: The user explicitly asked NOT to place the order yet. Do not trigger approval.\n" if negated_order_placement else "")

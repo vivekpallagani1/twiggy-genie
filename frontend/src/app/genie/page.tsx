@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Sparkles,
   Square,
+  Trash2,
   Wrench,
   X,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { LiveOrderTrackerCard } from "@/components/LiveOrderTrackerCard";
 import { OrderConfirmationCard } from "@/components/OrderConfirmationCard";
 import { AlertBanner, Button, Card, Input, Spinner } from "@/components/ui";
 import { ApiClientError, api } from "@/lib/api";
+import { validateUIAction } from "@/lib/genieActions";
 import { formatRupeesFromPaise } from "@/lib/format";
 import type {
   CartOut,
@@ -244,6 +246,26 @@ export default function GeniePage() {
           copy[idx] = { ...copy[idx], status: "error", detail: errMsg };
           return copy;
         });
+        break;
+      }
+      case "ui_action": {
+        const action = validateUIAction(data);
+        if (action) {
+          if (action.type === "scroll") {
+            if (action.target === "scroll_down") window.scrollBy({ top: 480, behavior: "smooth" });
+            else if (action.target === "scroll_up") window.scrollBy({ top: -480, behavior: "smooth" });
+            else if (action.target === "scroll_top") window.scrollTo({ top: 0, behavior: "smooth" });
+            else if (action.target === "scroll_bottom") {
+              window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+            }
+          } else if (action.target === "back") {
+            router.back();
+          } else if (action.target === "forward") {
+            router.forward();
+          } else if (action.route !== "/genie") {
+            router.push(action.route);
+          }
+        }
         break;
       }
       case "cart_updated":
@@ -529,21 +551,49 @@ export default function GeniePage() {
             </Button>
             <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
               {sessions.map((s) => (
-                <button
+                <div
                   key={s.id}
-                  type="button"
-                  onClick={() => void loadSessionDetail(s.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                  className={`group flex items-center gap-1 rounded-xl text-sm transition-colors ${
                     s.id === activeSessionId
                       ? "bg-brand-orange-soft text-brand-orange-dark font-semibold"
                       : "hover:bg-slate-100 text-brand-ink"
                   }`}
                 >
-                  <p className="truncate">{s.title || "Food Ordering Chat"}</p>
-                  <p className="text-xs text-brand-muted">
-                    {new Date(s.updated_at).toLocaleDateString()}
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadSessionDetail(s.id)}
+                    className="flex-1 min-w-0 text-left px-3 py-2.5"
+                  >
+                    <p className="truncate">{s.title || "Food Ordering Chat"}</p>
+                    <p className="text-xs text-brand-muted">
+                      {new Date(s.updated_at).toLocaleDateString()}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete conversation ${s.title || s.id}`}
+                    title="Delete conversation"
+                    onClick={async () => {
+                      try {
+                        await api.deleteGenieSession(s.id);
+                        const remaining = sessions.filter((x) => x.id !== s.id);
+                        setSessions(remaining);
+                        if (s.id === activeSessionId) {
+                          if (remaining.length > 0) {
+                            await loadSessionDetail(remaining[0].id);
+                          } else {
+                            await handleNewConversation();
+                          }
+                        }
+                      } catch {
+                        setChatError("Could not delete conversation.");
+                      }
+                    }}
+                    className="mr-1.5 rounded-lg p-1.5 text-slate-400 opacity-0 group-hover:opacity-100 hover:bg-rose-50 hover:text-rose-600 focus:opacity-100"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               ))}
             </div>
             <div className="pt-3 border-t border-brand-border text-xs text-brand-muted space-y-1">

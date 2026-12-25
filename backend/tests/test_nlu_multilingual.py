@@ -60,8 +60,24 @@ def test_multilingual_nlu_extraction(text: str, expected: dict) -> None:
 
 
 def test_nlu_ambiguity_and_unknown_allergen_clarification() -> None:
-    ambig = extract_turn_intent("I want something nice", has_cart_or_selection=False, has_pending_confirmation=False)
-    assert ambig.clarification_needed is not None
+    for phrase in (
+        "I want something nice",
+        "Can you suggest something nice?",
+        "Get me something good",
+        "I feel like eating something",
+        "I want some food",
+    ):
+        ambig = extract_turn_intent(phrase, has_cart_or_selection=False, has_pending_confirmation=False)
+        assert ambig.clarification_needed is not None, f"Expected clarification for {phrase!r}"
+
+    specific = extract_turn_intent(
+        "I want something nice and spicy under ₹300",
+        has_cart_or_selection=False,
+        has_pending_confirmation=False,
+    )
+    assert specific.clarification_needed is None
+    assert specific.min_spice_level == 3
+    assert specific.max_total_rupees == 300
 
     empty_qty = extract_turn_intent("Make it two", has_cart_or_selection=False, has_pending_confirmation=False)
     assert empty_qty.clarification_needed is not None

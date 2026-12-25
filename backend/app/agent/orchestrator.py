@@ -116,6 +116,12 @@ def reset_session_constraints(db: Session, user: User, session_id: UUID) -> Chat
     return chat_session
 
 
+def delete_session(db: Session, user: User, session_id: UUID) -> None:
+    chat_session = _load_owned_session(db, user, session_id, for_update=True)
+    db.delete(chat_session)
+    db.commit()
+
+
 def _persist_turn_messages(
     db: Session,
     *,
@@ -159,7 +165,13 @@ def _build_bounded_history(db: Session, session_id: UUID, limit: int = 6) -> lis
 def _compact_tool_result_for_llm(tool_name: str, result_dict: dict[str, Any]) -> dict[str, Any]:
     """Strip repetitive metadata fields before sending tool results back to the LLM."""
     if tool_name in ("search_restaurants", "search_dishes", "get_menu"):
-        compact: dict[str, Any] = {"total": result_dict.get("total", 0)}
+        compact: dict[str, Any] = {
+            "total": result_dict.get("total", 0),
+            "limit": result_dict.get("limit"),
+            "offset": result_dict.get("offset", 0),
+            "has_more": result_dict.get("has_more", False),
+            "next_offset": result_dict.get("next_offset"),
+        }
         if "restaurant" in result_dict and isinstance(result_dict["restaurant"], dict):
             r = result_dict["restaurant"]
             compact["restaurant"] = {
@@ -210,6 +222,8 @@ async def _execute_genie_turn(
     session_id: UUID,
     message: str,
     emit: Callable[[AgentEvent], Awaitable[None]],
+    preferred_language: str | None = None,
+    app_context: dict[str, Any] | None = None,
     provider_factory: Callable[[Settings], LLMProvider] | None = None,
     mcp_client_factory: Callable[[str, Settings], Any] | None = None,
     settings: Settings | None = None,
@@ -257,6 +271,41 @@ async def _execute_genie_turn(
             has_pending_confirmation=has_pending_conf,
             active_cancellable_order_count=cancellable_count,
         )
+        ctx["last_instruction"] = message[:200]
+        if preferred_language in ("en-IN", "hi-IN", "te-IN"):
+            ctx["preferred_language"] = preferred_language
+        if extracted.preferred_response_language:
+            ctx["preferred_language"] = extracted.preferred_response_language
+        effective_pref_lang = (
+            extracted.preferred_response_language
+            or preferred_language
+            or ctx.get("preferred_language")
+        )
+        if app_context:
+            safe_app_ctx: dict[str, str] = {}
+            if isinstance(app_context.get("current_route"), str):
+                safe_app_ctx["current_route"] = app_context["current_route"][:200]
+            if isinstance(app_context.get("restaurant_id"), str) and app_context["restaurant_id"].strip():
+                safe_app_ctx["restaurant_id"] = app_context["restaurant_id"].strip()[:20]
+            if isinstance(app_context.get("dish_id"), str) and app_context["dish_id"].strip():
+                safe_app_ctx["dish_id"] = app_context["dish_id"].strip()[:20]
+            if isinstance(app_context.get("order_id"), str) and app_context["order_id"].strip():
+                safe_app_ctx["order_id"] = app_context["order_id"].strip()[:32]
+            if safe_app_ctx:
+                ctx["app_context"] = safe_app_ctx
+        ctx["current_cart_summary"] = {
+            "restaurant_id": active_cart.restaurant_id,
+            "total_rupees": active_cart.total_paise // 100,
+            "items": [
+                {
+                    "dish_id": i.dish_id,
+                    "dish_name": i.dish_name,
+                    "quantity": i.quantity,
+                    "unit_price_rupees": i.unit_price_paise // 100,
+                }
+                for i in active_cart.items
+            ],
+        }
         updated_constraints = merge_session_constraints(ctx.get("active_constraints"), extracted)
         ctx["active_constraints"] = updated_constraints
 
@@ -330,23 +379,34 @@ async def _execute_genie_turn(
                 events=events,
             )
 
-        if extracted.navigation_target and extracted.primary_intent == "navigate":
+        if (
+            extracted.navigation_target
+            and extracted.primary_intent == "navigate"
+            and not extracted.requires_tool_answer
+            and extracted.navigation_target
+            not in ("cart", "preferences", "orders", "order_tracking", "restaurant_menu")
+        ):
+            is_scroll = extracted.navigation_target.startswith("scroll_")
             nav_msg = {
+                "genie": "Opening Genie Chat.",
+                "chat_history": "Opening your Genie chat history.",
                 "profile": "Opening your profile and dietary settings.",
                 "addresses": "Opening your delivery addresses.",
-                "preferences": "Opening your learned food preferences.",
                 "restaurants": "Opening the restaurant catalogue.",
-                "cart": "Opening your cart.",
                 "home": "Opening the home page.",
+                "back": "Going back to the previous page.",
+                "forward": "Going forward to the next page.",
+                "scroll_down": "Scrolling down.",
+                "scroll_up": "Scrolling up.",
+                "scroll_top": "Scrolling to the top of the page.",
+                "scroll_bottom": "Scrolling to the bottom of the page.",
             }.get(extracted.navigation_target, f"Opening {extracted.navigation_target}.")
-            await _emit(
-                "ui_action",
-                {
-                    "type": "navigate",
-                    "target": extracted.navigation_target,
-                    "route": extracted.navigation_route,
-                },
-            )
+            action_payload = {
+                "type": "scroll" if is_scroll else "navigate",
+                "target": extracted.navigation_target,
+                "route": extracted.navigation_route,
+            }
+            await _emit("ui_action", action_payload)
             await _emit("text_delta", {"delta": nav_msg})
             meta = {
                 "model": None,
@@ -358,11 +418,7 @@ async def _execute_genie_turn(
                 "tool_call_count": 0,
                 "llm_call_count": 0,
                 "latency_ms": int((time.monotonic() - turn_start) * 1000),
-                "ui_action": {
-                    "type": "navigate",
-                    "target": extracted.navigation_target,
-                    "route": extracted.navigation_route,
-                },
+                "ui_action": action_payload,
             }
             msg_row = _persist_turn_messages(
                 db,
@@ -430,18 +486,50 @@ async def _execute_genie_turn(
             context=ctx,
             preference_note=preference_note,
             detected_language=extracted.detected_language,
+            preferred_language=effective_pref_lang,
             primary_intent=extracted.primary_intent,
             negated_order_placement=extracted.negated_order_placement,
         )
-        if extracted.navigation_target == "orders":
+        nav_emitted_this_turn = False
+        if extracted.navigation_target:
+            nav_route = extracted.navigation_route
+            if extracted.navigation_target == "restaurant_menu":
+                rest_id = (ctx.get("app_context") or {}).get("restaurant_id") or ctx.get("selected_restaurant_id")
+                if not rest_id and extracted.restaurant_ordinal is not None:
+                    rec_rests = ctx.get("recommended_restaurants") or []
+                    if 0 <= extracted.restaurant_ordinal < len(rec_rests):
+                        rest_id = rec_rests[extracted.restaurant_ordinal].get("id")
+                    else:
+                        from app.services import catalogue_service
+
+                        page_rests = catalogue_service.search_restaurants(
+                            db,
+                            city=(addr.city if addr else user.city),
+                            is_open=True,
+                            limit=5,
+                        )
+                        if 0 <= extracted.restaurant_ordinal < len(page_rests.items):
+                            rest_id = page_rests.items[extracted.restaurant_ordinal].id
+                if rest_id:
+                    nav_route = f"/restaurants/{rest_id}"
+            elif extracted.navigation_target == "order_tracking":
+                ord_id = (ctx.get("app_context") or {}).get("order_id") or ctx.get("last_order_id")
+                if not ord_id:
+                    user_orders = order_service.list_orders(db, user)
+                    if user_orders:
+                        ord_id = user_orders[0].id
+                if ord_id:
+                    nav_route = f"/orders/{ord_id}"
+                    ctx["last_order_id"] = ord_id
             await _emit(
                 "ui_action",
                 {
-                    "type": "navigate",
-                    "target": "orders",
-                    "route": "/orders",
+                    "type": "scroll" if extracted.navigation_target.startswith("scroll_") else "navigate",
+                    "target": extracted.navigation_target,
+                    "route": nav_route,
                 },
             )
+            nav_emitted_this_turn = True
         history = _build_bounded_history(db, session_id)
         messages: list[dict[str, Any]] = [*history, {"role": "user", "content": message}]
 
@@ -544,6 +632,40 @@ async def _execute_genie_turn(
                         ctx=ctx,
                         emit=_emit,
                     )
+                    if not nav_emitted_this_turn:
+                        if tc.name == "get_menu" and isinstance(result_dict.get("restaurant"), dict):
+                            rid = result_dict["restaurant"].get("id")
+                            if rid:
+                                await _emit(
+                                    "ui_action",
+                                    {
+                                        "type": "navigate",
+                                        "target": "restaurant_menu",
+                                        "route": f"/restaurants/{rid}",
+                                    },
+                                )
+                                nav_emitted_this_turn = True
+                        elif (
+                            tc.name in ("search_dishes", "search_restaurants")
+                            and (result_dict.get("items") or [])
+                            and extracted.primary_intent != "modify_quantity"
+                        ):
+                            q_param = tc.arguments.get("dish_name") or tc.arguments.get("restaurant_name") or ""
+                            c_param = tc.arguments.get("cuisine") or ""
+                            from urllib.parse import urlencode
+
+                            qs = urlencode(
+                                {k: v for k, v in (("q", q_param), ("cuisine", c_param)) if v}
+                            )
+                            await _emit(
+                                "ui_action",
+                                {
+                                    "type": "navigate",
+                                    "target": "restaurants",
+                                    "route": f"/restaurants?{qs}" if qs else "/restaurants",
+                                },
+                            )
+                            nav_emitted_this_turn = True
 
             messages.append({"role": "tool_results", "results": turn_tool_results})
         else:
@@ -600,6 +722,8 @@ async def run_genie_turn(
     user: User,
     session_id: UUID,
     message: str,
+    preferred_language: str | None = None,
+    app_context: dict[str, Any] | None = None,
     provider_factory: Callable[[Settings], LLMProvider] | None = None,
     mcp_client_factory: Callable[[str, Settings], Any] | None = None,
     settings: Settings | None = None,
@@ -615,6 +739,8 @@ async def run_genie_turn(
         session_id=session_id,
         message=message,
         emit=_noop,
+        preferred_language=preferred_language,
+        app_context=app_context,
         provider_factory=provider_factory,
         mcp_client_factory=mcp_client_factory,
         settings=settings,
@@ -627,6 +753,8 @@ async def stream_genie_turn(
     user: User,
     session_id: UUID,
     message: str,
+    preferred_language: str | None = None,
+    app_context: dict[str, Any] | None = None,
     provider_factory: Callable[[Settings], LLMProvider] | None = None,
     mcp_client_factory: Callable[[str, Settings], Any] | None = None,
     settings: Settings | None = None,
@@ -645,6 +773,8 @@ async def stream_genie_turn(
                 session_id=session_id,
                 message=message,
                 emit=_enqueue,
+                preferred_language=preferred_language,
+                app_context=app_context,
                 provider_factory=provider_factory,
                 mcp_client_factory=mcp_client_factory,
                 settings=settings,
@@ -675,13 +805,46 @@ async def _update_context_and_emit_domain_events(
     ctx: dict[str, Any],
     emit: Callable[[str, dict[str, Any]], Awaitable[None]],
 ) -> None:
+    if tool_name == "search_restaurants":
+        r_items = result_dict.get("items") or []
+        if r_items:
+            ctx["recommended_restaurants"] = [
+                {"id": r.get("id"), "name": r.get("name"), "cuisine": r.get("cuisine")}
+                for r in r_items[:6]
+                if r.get("id")
+            ]
+
+    if tool_name in ("search_dishes", "get_menu"):
+        items = result_dict.get("items") or []
+        if items:
+            ctx["recommended_dishes"] = [
+                {
+                    "id": i.get("id"),
+                    "name": i.get("name"),
+                    "restaurant_id": i.get("restaurant_id"),
+                    "price_rupees": i.get("price_rupees"),
+                    "spice_level": i.get("spice_level"),
+                }
+                for i in items[:6]
+                if i.get("id")
+            ]
+
     if tool_name in ("add_to_cart", "update_cart", "remove_from_cart", "clear_cart"):
         ctx["cart_id"] = result_dict.get("id")
         ctx["cart_version"] = result_dict.get("version")
         ctx["selected_restaurant_id"] = result_dict.get("restaurant_id")
-        ctx["selected_dish_ids"] = [
-            i.get("dish_id") for i in (result_dict.get("items") or []) if i.get("dish_id")
-        ]
+        items = result_dict.get("items") or []
+        ctx["selected_dish_ids"] = [i.get("dish_id") for i in items if i.get("dish_id")]
+        if items:
+            last_item = items[-1]
+            ctx["last_selected_item"] = {
+                "dish_id": last_item.get("dish_id"),
+                "dish_name": last_item.get("dish_name"),
+                "quantity": last_item.get("quantity"),
+                "unit_price_rupees": (last_item.get("unit_price_paise") or 0) // 100,
+            }
+        else:
+            ctx.pop("last_selected_item", None)
         ctx.pop("pending_confirmation_id", None)
         ctx.pop("pending_cart_version", None)
         ctx.pop("pending_approval_state", None)

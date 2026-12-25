@@ -38,10 +38,21 @@ class SessionDetailOut(BaseModel):
     messages: list[ChatMessageOut]
 
 
+class AppContextIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_route: str | None = Field(default=None, max_length=200)
+    restaurant_id: str | None = Field(default=None, max_length=20)
+    dish_id: str | None = Field(default=None, max_length=20)
+    order_id: str | None = Field(default=None, max_length=32)
+
+
 class SendMessageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     message: str = Field(min_length=1, max_length=2000)
+    preferred_language: str | None = Field(default=None, max_length=16)
+    app_context: AppContextIn | None = None
 
 
 class AgentEventOut(BaseModel):

@@ -87,11 +87,13 @@ def validate_and_harden_tool_call(
     if tool_name == "cancel_order" and bound_cancel_order_id is not None:
         args["order_id"] = bound_cancel_order_id
 
-    # Keep search result sizes bounded for token/latency efficiency.
-    if tool_name in ("search_restaurants", "search_dishes") and "limit" not in args:
-        args["limit"] = 5
-    elif tool_name == "get_menu" and "limit" not in args:
+    # Keep search result sizes bounded for token/latency efficiency while exposing pagination.
+    if tool_name == "search_restaurants" and "limit" not in args:
+        args["limit"] = 8
+    elif tool_name == "search_dishes" and "limit" not in args:
         args["limit"] = 10
+    elif tool_name == "get_menu" and "limit" not in args:
+        args["limit"] = 15
 
     # Enforce persisted conversational constraints across search, menu, and cart tools.
     if tool_name in ("search_restaurants", "get_menu", "search_dishes", "add_to_cart"):

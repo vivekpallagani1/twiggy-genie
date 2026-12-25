@@ -43,6 +43,8 @@ class RestaurantSearchResponse(BaseModel):
     total: int
     limit: int
     offset: int
+    has_more: bool = False
+    next_offset: int | None = None
 
 
 class MenuResponse(BaseModel):
@@ -51,6 +53,8 @@ class MenuResponse(BaseModel):
     total: int
     limit: int
     offset: int
+    has_more: bool = False
+    next_offset: int | None = None
 
 
 class DishSearchResponse(BaseModel):
@@ -58,3 +62,5 @@ class DishSearchResponse(BaseModel):
     total: int
     limit: int
     offset: int
+    has_more: bool = False
+    next_offset: int | None = None

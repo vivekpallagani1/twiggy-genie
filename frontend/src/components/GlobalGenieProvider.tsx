@@ -10,26 +10,37 @@ import {
   type ValidatedUIAction,
 } from "@/lib/genieActions";
 import type { ChatMessageOut, ParsedSSEEvent } from "@/lib/types";
+import { AdaptiveVadTracker, encodeWav16kMono } from "@/lib/vadRecorder";
 import {
+  clearVoiceEnabledPreference,
+  computeBackoffMs,
   getSpeechRecognitionConstructor,
   isSpeechSynthesisSupported,
+  loadVoicePreferences,
+  parseInterruptionCommand,
   parseWakeTranscript,
   sanitizeTextForSpeech,
+  saveVoicePreferences,
+  selectPreferredVoice,
   shouldRestartRecognition,
   type SpeechRecognitionLike,
+  type VoiceDiagnostics,
   type VoiceLanguage,
   type VoiceState,
 } from "@/lib/voice";
 
 export type GenieAnimationState =
+  | "disabled"
   | "minimized"
   | "idle"
+  | "standby"
   | "wake"
   | "listening"
   | "understanding"
   | "executing"
   | "navigating"
   | "speaking"
+  | "followup_listening"
   | "clarifying"
   | "confirming"
   | "success"
@@ -64,8 +75,14 @@ interface GlobalGenieContextValue {
   mouthOpen: boolean;
   animState: GenieAnimationState;
   lastAction: ValidatedUIAction | null;
-  sendCommand: (text: string, opts?: { speakReply?: boolean }) => Promise<void>;
+  diagnostics: VoiceDiagnostics;
+  recordingClip: boolean;
+  speechBubble: string | null;
+  clearSpeechBubble: () => void;
+  sendCommand: (text: string, opts?: { speakReply?: boolean; fromVoice?: boolean }) => Promise<void>;
   enableHeyGenie: () => Promise<void>;
+  tapToSpeak: () => Promise<void>;
+  stopRecordingClip: () => void;
   disableHeyGenie: () => void;
   stopSpeaking: () => void;
   replayLastReply: () => void;
@@ -73,6 +90,27 @@ interface GlobalGenieContextValue {
 }
 
 const GlobalGenieContext = createContext<GlobalGenieContextValue | undefined>(undefined);
+
+const INITIAL_DIAGNOSTICS: VoiceDiagnostics = {
+  browserSupported: false,
+  permissionState: "unknown",
+  microphoneConnected: false,
+  audioTrackState: "none",
+  audioSignalDetected: false,
+  audioLevel: 0,
+  recognitionEngine: "none",
+  recognitionRunning: false,
+  lastRecognitionEvent: "none",
+  lastInterimTranscript: "",
+  lastFinalTranscript: "",
+  wakeWordDetected: false,
+  commandSubmitted: "",
+  lastError: null,
+  speechPlaybackActive: false,
+  restartAttempts: 0,
+  followupWindowActive: false,
+  events: [],
+};
 
 export function GlobalGenieProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -88,44 +126,294 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
   const [lastReply, setLastReply] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  // Voice & character state
+  const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceState, setVoiceState] = useState<VoiceState>("disabled");
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [voiceLang, setVoiceLang] = useState<VoiceLanguage>("en-IN");
+  const [muted, setMutedState] = useState(false);
+  const [voiceLang, setVoiceLangState] = useState<VoiceLanguage>("en-IN");
   const [transcriptDraft, setTranscriptDraft] = useState("");
   const [mouthOpen, setMouthOpen] = useState(false);
-  const [animState, setAnimState] = useState<GenieAnimationState>("idle");
+  const [animState, setAnimState] = useState<GenieAnimationState>("disabled");
   const [lastAction, setLastAction] = useState<ValidatedUIAction | null>(null);
+  const [diagnostics, setDiagnostics] = useState<VoiceDiagnostics>(INITIAL_DIAGNOSTICS);
+  const [recordingClip, setRecordingClip] = useState(false);
+  const [speechBubble, setSpeechBubble] = useState<string | null>(null);
 
-  const voiceSupported = typeof window !== "undefined" && Boolean(getSpeechRecognitionConstructor());
-
+  const bubbleTimerRef = useRef<number | null>(null);
+  const speechGenerationRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recognitionRunningRef = useRef(false);
+  const fatalErrorRef = useRef(false);
   const retryCountRef = useRef(0);
   const awaitCmdTimerRef = useRef<number | null>(null);
+  const followupTimerRef = useRef<number | null>(null);
+  const restartTimerRef = useRef<number | null>(null);
   const awaitingFollowupCmdRef = useRef(false);
+  const followupWindowActiveRef = useRef(false);
   const isSpeakingRef = useRef(false);
   const voiceEnabledRef = useRef(false);
   const permissionDeniedRef = useRef(false);
   const mutedRef = useRef(false);
+  const voiceLangRef = useRef<VoiceLanguage>("en-IN");
   const lastProcessedTranscriptRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const mouthTimerRef = useRef<number | null>(null);
+  const speechFallbackTimerRef = useRef<number | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const meterTimerRef = useRef<number | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const vadProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const vadTrackerRef = useRef<AdaptiveVadTracker | null>(null);
+  const continuousVadActiveRef = useRef(false);
+  const submittingVoiceRef = useRef(false);
+  const sendCommandRef = useRef<
+    (text: string, opts?: { speakReply?: boolean; fromVoice?: boolean }) => Promise<void>
+  >(async () => {});
 
   voiceEnabledRef.current = voiceEnabled;
   permissionDeniedRef.current = permissionDenied;
   mutedRef.current = muted;
+  voiceLangRef.current = voiceLang;
 
-  // Reset session when user changes
-  useEffect(() => {
-    setActiveSessionId(null);
-    setMessages([]);
-    setToolTrace([]);
-    setStreamingText("");
-  }, [user?.id]);
+  const pushDiagEvent = useCallback((label: string, patch?: Partial<VoiceDiagnostics>) => {
+    setDiagnostics((prev) => ({
+      ...prev,
+      ...patch,
+      lastRecognitionEvent: label,
+      events: [...prev.events.slice(-11), `${new Date().toLocaleTimeString()} ${label}`],
+    }));
+  }, []);
 
-  const stopSpeaking = useCallback(() => {
+  const clearSpeechBubble = useCallback(() => {
+    if (bubbleTimerRef.current !== null) {
+      window.clearTimeout(bubbleTimerRef.current);
+      bubbleTimerRef.current = null;
+    }
+    setSpeechBubble(null);
+  }, []);
+
+  const showSpeechBubble = useCallback((text: string, ttlMs = 5500) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const concise = trimmed.length > 140 ? `${trimmed.slice(0, 137)}...` : trimmed;
+    setSpeechBubble(concise);
+    if (bubbleTimerRef.current !== null) {
+      window.clearTimeout(bubbleTimerRef.current);
+    }
+    bubbleTimerRef.current = window.setTimeout(() => {
+      setSpeechBubble(null);
+      bubbleTimerRef.current = null;
+    }, ttlMs);
+  }, []);
+
+  const setMuted = useCallback((m: boolean) => {
+    setMutedState(m);
+    mutedRef.current = m;
+    saveVoicePreferences({
+      enabled: voiceEnabledRef.current,
+      lang: voiceLangRef.current,
+      muted: m,
+    });
+  }, []);
+
+  const setVoiceLang = useCallback((lang: VoiceLanguage) => {
+    setVoiceLangState(lang);
+    voiceLangRef.current = lang;
+    saveVoicePreferences({
+      enabled: voiceEnabledRef.current,
+      lang,
+      muted: mutedRef.current,
+    });
+    if (recognitionRef.current) {
+      recognitionRef.current.lang = lang;
+    }
+  }, []);
+
+  // Stop Web Audio API signal meter, VAD processor & release microphone stream
+  const stopAudioMeter = useCallback(() => {
+    if (meterTimerRef.current !== null) {
+      window.clearInterval(meterTimerRef.current);
+      meterTimerRef.current = null;
+    }
+    if (vadProcessorRef.current) {
+      try {
+        vadProcessorRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      vadProcessorRef.current = null;
+    }
+    vadTrackerRef.current = null;
+    continuousVadActiveRef.current = false;
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
+    }
+    setDiagnostics((prev) => ({
+      ...prev,
+      microphoneConnected: false,
+      audioTrackState: "stopped",
+      audioSignalDetected: false,
+      audioLevel: 0,
+    }));
+  }, []);
+
+  // Attach real Web Audio API AnalyserNode meter + optional local VAD processor to active microphone MediaStream
+  const startAudioMeter = useCallback(
+    (stream: MediaStream) => {
+      stopAudioMeter();
+      mediaStreamRef.current = stream;
+      const track = stream.getAudioTracks()[0];
+      const trackState = track
+        ? `enabled=${track.enabled},muted=${track.muted},ready=${track.readyState}`
+        : "none";
+
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
+      if (!AudioCtx || !track) {
+        setDiagnostics((prev) => ({
+          ...prev,
+          microphoneConnected: Boolean(track),
+          audioTrackState: trackState,
+        }));
+        return;
+      }
+
+      try {
+        const ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        // Lightweight ScriptProcessor -> zero-gain sink feeds AdaptiveVadTracker when continuous VAD is active
+        if (typeof ctx.createScriptProcessor === "function") {
+          const processor = ctx.createScriptProcessor(4096, 1, 1);
+          const silentGain = ctx.createGain();
+          silentGain.gain.value = 0;
+          processor.onaudioprocess = (ev) => {
+            if (continuousVadActiveRef.current && vadTrackerRef.current) {
+              vadTrackerRef.current.pushFrame(ev.inputBuffer.getChannelData(0));
+            }
+          };
+          source.connect(processor);
+          processor.connect(silentGain);
+          silentGain.connect(ctx.destination);
+          vadProcessorRef.current = processor;
+        }
+
+        meterTimerRef.current = window.setInterval(() => {
+          analyser.getByteTimeDomainData(data);
+          let sumSq = 0;
+          for (let i = 0; i < data.length; i += 1) {
+            const centered = (data[i] - 128) / 128;
+            sumSq += centered * centered;
+          }
+          const rms = Math.sqrt(sumSq / data.length);
+          const level = Math.min(100, Math.round(rms * 320));
+          const curTrack = stream.getAudioTracks()[0];
+          const curState = curTrack
+            ? `enabled=${curTrack.enabled},muted=${curTrack.muted},ready=${curTrack.readyState}`
+            : "none";
+          setDiagnostics((prev) => ({
+            ...prev,
+            microphoneConnected: Boolean(curTrack && curTrack.readyState === "live"),
+            audioTrackState: curState,
+            audioLevel: level,
+            audioSignalDetected: prev.audioSignalDetected || level >= 4,
+          }));
+        }, 120);
+      } catch {
+        setDiagnostics((prev) => ({
+          ...prev,
+          microphoneConnected: Boolean(track),
+          audioTrackState: trackState,
+        }));
+      }
+    },
+    [stopAudioMeter],
+  );
+
+  const openFollowupWindow = useCallback(() => {
+    if (!voiceEnabledRef.current) return;
+    followupWindowActiveRef.current = true;
+    const isVad = continuousVadActiveRef.current;
+    setVoiceState(isVad ? "continuous_listening" : "followup_listening");
+    setAnimState(isVad ? "listening" : "followup_listening");
+    setDiagnostics((prev) => ({ ...prev, followupWindowActive: true }));
+    if (isVad) {
+      vadTrackerRef.current?.resume();
+    }
+    if (followupTimerRef.current !== null) {
+      window.clearTimeout(followupTimerRef.current);
+    }
+    followupTimerRef.current = window.setTimeout(() => {
+      followupWindowActiveRef.current = false;
+      setDiagnostics((prev) => ({ ...prev, followupWindowActive: false }));
+      if (!voiceEnabledRef.current || isSpeakingRef.current) return;
+      if (continuousVadActiveRef.current) {
+        // Honest inactivity timeout for continuous VAD (no fake wake-word standby)
+        continuousVadActiveRef.current = false;
+        setVoiceEnabled(false);
+        voiceEnabledRef.current = false;
+        stopAudioMeter();
+        setVoiceState("inactivity_paused");
+        setAnimState("idle");
+        pushDiagEvent("vad:inactivity-paused", { recognitionRunning: false });
+      } else {
+        setVoiceState("standby");
+        setAnimState("standby");
+      }
+    }, 30_000);
+  }, [pushDiagEvent, stopAudioMeter]);
+
+  const safeRestartRecognition = useCallback((delayMs = 250) => {
+    const rec = recognitionRef.current;
+    if (!rec) return;
+    if (restartTimerRef.current !== null) {
+      window.clearTimeout(restartTimerRef.current);
+    }
+    const canRestart = shouldRestartRecognition({
+      enabled: voiceEnabledRef.current,
+      isPageVisible: typeof document !== "undefined" ? document.visibilityState === "visible" : true,
+      isSupported: Boolean(getSpeechRecognitionConstructor()),
+      isSpeaking: isSpeakingRef.current,
+      permissionDenied: permissionDeniedRef.current,
+      fatalError: fatalErrorRef.current,
+      alreadyRunning: recognitionRunningRef.current,
+      retryCount: retryCountRef.current,
+    });
+    if (!canRestart) return;
+
+    restartTimerRef.current = window.setTimeout(() => {
+      if (
+        isSpeakingRef.current ||
+        !voiceEnabledRef.current ||
+        recognitionRunningRef.current ||
+        fatalErrorRef.current
+      ) {
+        return;
+      }
+      try {
+        rec.start();
+      } catch {
+        // Already running; safe to ignore
+      }
+    }, delayMs);
+  }, []);
+
+  const cancelSpeechPlayback = useCallback(() => {
+    speechGenerationRef.current += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -133,68 +421,126 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       window.clearInterval(mouthTimerRef.current);
       mouthTimerRef.current = null;
     }
+    if (speechFallbackTimerRef.current !== null) {
+      window.clearTimeout(speechFallbackTimerRef.current);
+      speechFallbackTimerRef.current = null;
+    }
     isSpeakingRef.current = false;
     setMouthOpen(false);
-    setVoiceState(voiceEnabledRef.current ? "standby" : "disabled");
-    setAnimState("idle");
+    vadTrackerRef.current?.setBargeInMode(false);
+    setDiagnostics((prev) => ({ ...prev, speechPlaybackActive: false }));
   }, []);
 
-  const speakText = useCallback(
-    (rawText: string) => {
-      if (mutedRef.current || !isSpeechSynthesisSupported()) return;
-      const clean = sanitizeTextForSpeech(rawText);
-      if (!clean) return;
+  const stopSpeaking = useCallback(() => {
+    cancelSpeechPlayback();
+    setVoiceState(
+      voiceEnabledRef.current
+        ? continuousVadActiveRef.current
+          ? "continuous_listening"
+          : followupWindowActiveRef.current
+            ? "followup_listening"
+            : "standby"
+        : "disabled",
+    );
+    setAnimState(
+      voiceEnabledRef.current
+        ? continuousVadActiveRef.current
+          ? "listening"
+          : followupWindowActiveRef.current
+            ? "followup_listening"
+            : "standby"
+        : "disabled",
+    );
+    if (continuousVadActiveRef.current) {
+      vadTrackerRef.current?.resume();
+    }
+    safeRestartRecognition();
+  }, [cancelSpeechPlayback, safeRestartRecognition]);
 
-      // Pause recognition so Genie does not hear itself
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // ignore
+  const speakText = useCallback(
+    (rawText: string, opts?: { openFollowupAfter?: boolean }) => {
+      if (mutedRef.current || !isSpeechSynthesisSupported()) {
+        if (opts?.openFollowupAfter) openFollowupWindow();
+        return;
+      }
+      const clean = sanitizeTextForSpeech(rawText);
+      if (!clean) {
+        if (opts?.openFollowupAfter) openFollowupWindow();
+        return;
       }
 
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = voiceLang;
-      utter.rate = 1.02;
+      cancelSpeechPlayback();
+      const gen = speechGenerationRef.current;
+      isSpeakingRef.current = true;
 
+      // Enable barge-in VAD while Genie speaks (never pauses VAD completely when continuous mode is active)
+      if (continuousVadActiveRef.current && vadTrackerRef.current) {
+        vadTrackerRef.current.setBargeInMode(true);
+        vadTrackerRef.current.resume();
+      }
+
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = voiceLangRef.current;
+      utter.rate = 1.02;
+      const preferredVoice = selectPreferredVoice(voiceLangRef.current);
+      if (preferredVoice) {
+        utter.voice = preferredVoice;
+      }
+
+      let finished = false;
       const startMouthFallback = () => {
         if (mouthTimerRef.current !== null) window.clearInterval(mouthTimerRef.current);
         mouthTimerRef.current = window.setInterval(() => {
           setMouthOpen((prev) => !prev);
-        }, 160);
+        }, 150);
       };
 
-      utter.onstart = () => {
-        isSpeakingRef.current = true;
-        setVoiceState("speaking");
-        setAnimState("speaking");
-        startMouthFallback();
-      };
-      utter.onboundary = () => {
-        setMouthOpen((prev) => !prev);
-      };
-      const finish = () => {
+      const finish = (reason: string) => {
+        if (finished || speechGenerationRef.current !== gen) return;
+        finished = true;
         if (mouthTimerRef.current !== null) {
           window.clearInterval(mouthTimerRef.current);
           mouthTimerRef.current = null;
         }
+        if (speechFallbackTimerRef.current !== null) {
+          window.clearTimeout(speechFallbackTimerRef.current);
+          speechFallbackTimerRef.current = null;
+        }
         isSpeakingRef.current = false;
         setMouthOpen(false);
-        setVoiceState(voiceEnabledRef.current ? "standby" : "completed");
-        setAnimState("idle");
-        if (voiceEnabledRef.current && recognitionRef.current && !permissionDeniedRef.current) {
-          try {
-            recognitionRef.current.start();
-          } catch {
-            // ignore already-started errors
-          }
+        vadTrackerRef.current?.setBargeInMode(false);
+        pushDiagEvent(`speech:${reason}`, { speechPlaybackActive: false });
+        if (opts?.openFollowupAfter) {
+          openFollowupWindow();
+        } else {
+          const isVad = continuousVadActiveRef.current;
+          setVoiceState(voiceEnabledRef.current ? (isVad ? "continuous_listening" : "standby") : "disabled");
+          setAnimState(voiceEnabledRef.current ? (isVad ? "listening" : "standby") : "idle");
+          if (isVad) vadTrackerRef.current?.resume();
         }
+        safeRestartRecognition();
       };
-      utter.onend = finish;
-      utter.onerror = finish;
+
+      utter.onstart = () => {
+        if (speechGenerationRef.current !== gen) return;
+        setVoiceState("speaking");
+        setAnimState("speaking");
+        pushDiagEvent("speech:start", { speechPlaybackActive: true });
+        startMouthFallback();
+      };
+      utter.onboundary = () => {
+        if (speechGenerationRef.current !== gen) return;
+        setMouthOpen((prev) => !prev);
+      };
+      utter.onend = () => finish("end");
+      utter.onerror = () => finish("error");
+
+      const estDurationMs = Math.max(4000, Math.min(25_000, clean.length * 85));
+      speechFallbackTimerRef.current = window.setTimeout(() => finish("timeout"), estDurationMs);
+
       window.speechSynthesis.speak(utter);
     },
-    [voiceLang],
+    [cancelSpeechPlayback, openFollowupWindow, pushDiagEvent, safeRestartRecognition],
   );
 
   const replayLastReply = useCallback(() => {
@@ -207,11 +553,36 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
     (action: ValidatedUIAction) => {
       setLastAction(action);
       setAnimState("navigating");
-      if (action.route !== pathname) {
-        router.push(action.route);
+      if (action.type === "scroll") {
+        if (typeof window !== "undefined") {
+          if (action.target === "scroll_down") window.scrollBy({ top: 480, behavior: "smooth" });
+          else if (action.target === "scroll_up") window.scrollBy({ top: -480, behavior: "smooth" });
+          else if (action.target === "scroll_top") window.scrollTo({ top: 0, behavior: "smooth" });
+          else if (action.target === "scroll_bottom") {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+          }
+        }
+      } else {
+        const currentFull =
+          typeof window !== "undefined" ? `${pathname}${window.location.search}` : pathname;
+        if (action.target === "back") {
+          router.back();
+        } else if (action.target === "forward") {
+          router.forward();
+        } else if (action.route !== currentFull) {
+          router.push(action.route);
+        }
       }
       window.setTimeout(() => {
-        setAnimState((cur) => (cur === "navigating" ? "success" : cur));
+        setAnimState((cur) =>
+          cur === "navigating"
+            ? voiceEnabledRef.current
+              ? followupWindowActiveRef.current
+                ? "followup_listening"
+                : "standby"
+              : "success"
+            : cur,
+        );
       }, 900);
     },
     [pathname, router],
@@ -232,15 +603,15 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
   }, [activeSessionId]);
 
   const sendCommand = useCallback(
-    async (rawText: string, opts?: { speakReply?: boolean }) => {
+    async (rawText: string, opts?: { speakReply?: boolean; fromVoice?: boolean }) => {
       const text = rawText.trim();
       if (!text || streaming) return;
 
       setError(null);
       setTranscriptDraft("");
       setIsOpen(true);
+      pushDiagEvent("cmd:submit", { commandSubmitted: text });
 
-      // Handle unauthenticated visitors cleanly without collecting passwords
       if (!user) {
         const localNav = detectLocalNavigationAction(text);
         const userMsg: ChatMessageOut = {
@@ -253,7 +624,11 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
           created_at: new Date().toISOString(),
         };
         const reply =
-          localNav && (localNav.target === "restaurants" || localNav.target === "home" || localNav.target === "login" || localNav.target === "register")
+          localNav &&
+          (localNav.target === "restaurants" ||
+            localNav.target === "home" ||
+            localNav.target === "login" ||
+            localNav.target === "register")
             ? `Opening ${localNav.target}. Please log in or register to order with Genie.`
             : "Please log in or create an account so I can check your dietary preferences, cart, and orders.";
         const botMsg: ChatMessageOut = {
@@ -267,12 +642,20 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         };
         setMessages((prev) => [...prev, userMsg, botMsg]);
         setLastReply(reply);
-        if (localNav && (localNav.target === "restaurants" || localNav.target === "home" || localNav.target === "login" || localNav.target === "register")) {
+        if (
+          localNav &&
+          (localNav.target === "restaurants" ||
+            localNav.target === "home" ||
+            localNav.target === "login" ||
+            localNav.target === "register")
+        ) {
           executeValidatedAction(localNav);
         } else {
           setAnimState("clarifying");
         }
-        if (opts?.speakReply) speakText(reply);
+        if (opts?.speakReply) {
+          speakText(reply, { openFollowupAfter: opts.fromVoice });
+        }
         return;
       }
 
@@ -289,7 +672,7 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       setStreaming(true);
       setStreamingText("");
       setToolTrace([]);
-      setVoiceState("understanding");
+      setVoiceState("processing");
       setAnimState("understanding");
 
       const controller = new AbortController();
@@ -300,6 +683,13 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
 
       try {
         const sid = await ensureSessionId();
+        const restMatch = /^\/restaurants\/(R\d{3})/.exec(pathname || "");
+        const ordMatch = /^\/orders\/(ord_[a-zA-Z0-9_-]+)/.exec(pathname || "");
+        const appContext = {
+          current_route: pathname || "/",
+          ...(restMatch ? { restaurant_id: restMatch[1] } : {}),
+          ...(ordMatch ? { order_id: ordMatch[1] } : {}),
+        };
         await api.streamGenieMessage(
           sid,
           text,
@@ -323,7 +713,6 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
                 executeValidatedAction(validated);
               }
             } else if (ev.event === "confirmation_required") {
-              setVoiceState("waiting_confirmation");
               setAnimState("confirming");
             } else if (ev.event === "text_delta") {
               const d = String(ev.data.delta || "");
@@ -333,6 +722,7 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
               const finalReply = String(ev.data.reply || replyAccum);
               replyAccum = finalReply;
               setLastReply(finalReply);
+              showSpeechBubble(finalReply);
               const botMsg: ChatMessageOut = {
                 id: String(ev.data.message_id || `bot-${Date.now()}`),
                 role: "assistant",
@@ -349,10 +739,11 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
                 if (localNav) executeValidatedAction(localNav);
               }
               if (opts?.speakReply) {
-                speakText(finalReply);
+                speakText(finalReply, { openFollowupAfter: opts.fromVoice });
               } else {
+                if (opts?.fromVoice) openFollowupWindow();
+                else setVoiceState(voiceEnabledRef.current ? "standby" : "disabled");
                 setAnimState((cur) => (cur === "confirming" ? "confirming" : "success"));
-                setVoiceState(voiceEnabledRef.current ? "standby" : "completed");
               }
             } else if (ev.event === "error") {
               setError(String(ev.data.message || "Genie encountered an error."));
@@ -361,6 +752,10 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
             }
           },
           controller.signal,
+          {
+            preferredLanguage: voiceLangRef.current,
+            appContext,
+          },
         );
       } catch (err) {
         if ((err as Error)?.name !== "AbortError") {
@@ -374,16 +769,30 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         abortRef.current = null;
       }
     },
-    [ensureSessionId, executeValidatedAction, speakText, streaming, user],
+    [ensureSessionId, executeValidatedAction, openFollowupWindow, pushDiagEvent, showSpeechBubble, speakText, streaming, user],
   );
+
+  sendCommandRef.current = sendCommand;
 
   const disableHeyGenie = useCallback(() => {
     setVoiceEnabled(false);
     voiceEnabledRef.current = false;
     awaitingFollowupCmdRef.current = false;
+    followupWindowActiveRef.current = false;
+    fatalErrorRef.current = false;
+    recognitionRunningRef.current = false;
+    clearVoiceEnabledPreference();
     if (awaitCmdTimerRef.current !== null) {
       window.clearTimeout(awaitCmdTimerRef.current);
       awaitCmdTimerRef.current = null;
+    }
+    if (followupTimerRef.current !== null) {
+      window.clearTimeout(followupTimerRef.current);
+      followupTimerRef.current = null;
+    }
+    if (restartTimerRef.current !== null) {
+      window.clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
     }
     try {
       recognitionRef.current?.stop();
@@ -391,153 +800,550 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       // ignore
     }
     recognitionRef.current = null;
+    stopAudioMeter();
     setVoiceState("disabled");
-    setAnimState("idle");
-  }, []);
+    setAnimState("disabled");
+    pushDiagEvent("mic:disabled", {
+      recognitionRunning: false,
+      followupWindowActive: false,
+    });
+  }, [pushDiagEvent, stopAudioMeter]);
 
-  const enableHeyGenie = useCallback(async () => {
-    const Ctor = getSpeechRecognitionConstructor();
-    if (!Ctor) {
-      setError("Hands-free voice recognition is not supported in this browser. Text commands still work!");
-      setVoiceState("error");
-      return;
-    }
-    setError(null);
-    setPermissionDenied(false);
-    setVoiceState("requesting_permission");
-
-    // Request mic permission explicitly if navigator.mediaDevices is available
+  const requestMicStream = useCallback(async (): Promise<MediaStream | null> => {
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((t) => t.stop());
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+        setPermissionDenied(false);
+        setDiagnostics((prev) => ({ ...prev, permissionState: "granted" }));
+        return stream;
       } catch {
         setPermissionDenied(true);
         setVoiceEnabled(false);
-        setVoiceState("error");
-        setError("Microphone permission was denied. You can still type commands to Genie anytime.");
-        return;
+        clearVoiceEnabledPreference();
+        setVoiceState("permission_required");
+        setAnimState("error");
+        setError("Microphone permission was denied. Text commands remain active.");
+        pushDiagEvent("mic:permission-denied", { permissionState: "denied", lastError: "not-allowed" });
+        return null;
       }
     }
+    return null;
+  }, [pushDiagEvent]);
 
-    const rec = new Ctor();
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.lang = voiceLang;
-    retryCountRef.current = 0;
-
-    rec.onresult = (ev) => {
-      let interim = "";
-      let finalChunk = "";
-      for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
-        const item = ev.results[i];
-        const t = item[0]?.transcript || "";
-        if (item.isFinal) {
-          finalChunk += ` ${t}`;
-        } else {
-          interim += ` ${t}`;
-        }
-      }
-      if (interim.trim()) {
-        setTranscriptDraft(interim.trim());
-        if (awaitingFollowupCmdRef.current) {
-          setVoiceState("listening");
-          setAnimState("listening");
-        }
-      }
-      const finalized = finalChunk.trim();
-      if (!finalized) return;
-
-      // Deduplicate identical consecutive browser speech events within 1.5s
-      const now = Date.now();
-      if (
-        lastProcessedTranscriptRef.current.text === finalized.toLowerCase() &&
-        now - lastProcessedTranscriptRef.current.at < 1500
-      ) {
-        return;
-      }
-      lastProcessedTranscriptRef.current = { text: finalized.toLowerCase(), at: now };
-
-      const parsed = parseWakeTranscript(finalized);
-      if (parsed.hasWakeWord) {
-        setIsOpen(true);
-        if (parsed.isStopListening) {
-          disableHeyGenie();
-          return;
-        }
-        if (parsed.command) {
-          awaitingFollowupCmdRef.current = false;
-          setVoiceState("wake_detected");
-          setAnimState("wake");
-          setTranscriptDraft(parsed.command);
-          void sendCommand(parsed.command, { speakReply: true });
-        } else {
-          awaitingFollowupCmdRef.current = true;
-          setVoiceState("listening");
-          setAnimState("listening");
-          speakText("Yes, I'm listening.");
-          if (awaitCmdTimerRef.current !== null) window.clearTimeout(awaitCmdTimerRef.current);
-          awaitCmdTimerRef.current = window.setTimeout(() => {
-            awaitingFollowupCmdRef.current = false;
-            if (voiceEnabledRef.current) {
-              setVoiceState("standby");
-              setAnimState("idle");
-            }
-          }, 8000);
-        }
-      } else if (awaitingFollowupCmdRef.current) {
-        awaitingFollowupCmdRef.current = false;
-        if (awaitCmdTimerRef.current !== null) {
-          window.clearTimeout(awaitCmdTimerRef.current);
-          awaitCmdTimerRef.current = null;
-        }
-        setTranscriptDraft(finalized);
-        void sendCommand(finalized, { speakReply: true });
-      }
-      // Non-command standby transcripts are discarded locally and never sent to the backend.
-    };
-
-    rec.onerror = (ev) => {
-      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-        setPermissionDenied(true);
-        setVoiceEnabled(false);
-        setVoiceState("error");
-        setError("Microphone permission denied. Text commands remain active.");
-        return;
-      }
-      retryCountRef.current += 1;
-    };
-
-    rec.onend = () => {
-      const canRestart = shouldRestartRecognition({
-        enabled: voiceEnabledRef.current,
-        isPageVisible: typeof document !== "undefined" ? document.visibilityState === "visible" : true,
-        isSupported: Boolean(getSpeechRecognitionConstructor()),
-        isSpeaking: isSpeakingRef.current,
-        permissionDenied: permissionDeniedRef.current,
-        retryCount: retryCountRef.current,
-      });
-      if (canRestart) {
-        window.setTimeout(() => {
-          try {
-            rec.start();
-          } catch {
-            // ignore
-          }
-        }, 400 * Math.min(4, retryCountRef.current + 1));
-      }
-    };
-
-    recognitionRef.current = rec;
-    setVoiceEnabled(true);
-    voiceEnabledRef.current = true;
-    setVoiceState("standby");
+  const activateContinuousVadMode = useCallback(() => {
+    fatalErrorRef.current = true;
+    recognitionRunningRef.current = false;
     try {
-      rec.start();
+      recognitionRef.current?.stop();
     } catch {
       // ignore
     }
-  }, [disableHeyGenie, sendCommand, speakText, voiceLang]);
+    recognitionRef.current = null;
+
+    const ctx = audioCtxRef.current;
+    const sampleRate = ctx?.sampleRate ?? 16000;
+    continuousVadActiveRef.current = true;
+    vadTrackerRef.current = new AdaptiveVadTracker(sampleRate, {
+      onSpeechStart: () => {
+        if (!voiceEnabledRef.current) return;
+        if (followupTimerRef.current !== null) {
+          window.clearTimeout(followupTimerRef.current);
+          followupTimerRef.current = null;
+        }
+        if (isSpeakingRef.current) {
+          pushDiagEvent("vad:barge-in-start");
+          return;
+        }
+        setVoiceState("listening");
+        setAnimState("listening");
+        showSpeechBubble("I'm listening...", 2500);
+        pushDiagEvent("vad:speech-start");
+      },
+      onSpeechEnd: (samples, sr) => {
+        if (!voiceEnabledRef.current || submittingVoiceRef.current) {
+          return;
+        }
+        const wasSpeaking = isSpeakingRef.current;
+        if (wasSpeaking) {
+          cancelSpeechPlayback();
+        }
+        submittingVoiceRef.current = true;
+        vadTrackerRef.current?.pause();
+        const wavBlob = encodeWav16kMono(samples, sr);
+        setVoiceState("processing");
+        setAnimState("understanding");
+        pushDiagEvent(wasSpeaking ? "vad:barge-in-end" : "vad:speech-end", {
+          recognitionEngine: "continuous_vad_gemini",
+        });
+
+        void (async () => {
+          try {
+            const res = await api.transcribeAudio(wavBlob, voiceLangRef.current);
+            const rawTranscript = (res.transcript || "").trim();
+            if (!rawTranscript || res.uncertain) {
+              pushDiagEvent("vad:uncertain-transcript");
+              if (wasSpeaking) {
+                openFollowupWindow();
+              } else {
+                showSpeechBubble("I couldn't hear that clearly. Could you repeat it?");
+                speakText("I couldn't hear that clearly. Could you repeat it?", {
+                  openFollowupAfter: true,
+                });
+              }
+              return;
+            }
+
+            const interrupt = parseInterruptionCommand(rawTranscript);
+            if (interrupt.isStopListening) {
+              disableHeyGenie();
+              return;
+            }
+            if (interrupt.isCancelRequest) {
+              abortRef.current?.abort();
+              showSpeechBubble("Request stopped. What would you like next?");
+              openFollowupWindow();
+              return;
+            }
+            if (interrupt.isStopSpeaking && !interrupt.remainingCommand) {
+              showSpeechBubble("Stopped. I'm listening...", 3500);
+              openFollowupWindow();
+              return;
+            }
+
+            const parsed = parseWakeTranscript(interrupt.remainingCommand || rawTranscript);
+            if (parsed.hasWakeWord && parsed.isStopListening) {
+              disableHeyGenie();
+              return;
+            }
+            const cmd = parsed.hasWakeWord && parsed.command
+              ? parsed.command
+              : interrupt.remainingCommand || rawTranscript;
+            const now = Date.now();
+            if (
+              lastProcessedTranscriptRef.current.text === cmd.toLowerCase() &&
+              now - lastProcessedTranscriptRef.current.at < 1500
+            ) {
+              openFollowupWindow();
+              return;
+            }
+            lastProcessedTranscriptRef.current = { text: cmd.toLowerCase(), at: now };
+            setTranscriptDraft(cmd);
+            showSpeechBubble(`Heard: "${cmd}"`, 2500);
+            pushDiagEvent("vad:transcribed", {
+              lastFinalTranscript: cmd,
+              wakeWordDetected: parsed.hasWakeWord,
+            });
+            await sendCommandRef.current(cmd, { speakReply: true, fromVoice: true });
+          } catch (err) {
+            const msg = err instanceof ApiClientError ? err.message : "Audio transcription failed.";
+            setError(msg);
+            setVoiceState("error");
+            setAnimState("error");
+            openFollowupWindow();
+          } finally {
+            submittingVoiceRef.current = false;
+          }
+        })();
+      },
+    });
+
+    setError(null);
+    setVoiceEnabled(true);
+    voiceEnabledRef.current = true;
+    saveVoicePreferences({ enabled: true, lang: voiceLangRef.current, muted: mutedRef.current });
+    pushDiagEvent("vad:continuous-active", {
+      recognitionEngine: "continuous_vad_gemini",
+      recognitionRunning: true,
+      lastError: null,
+    });
+    openFollowupWindow();
+  }, [cancelSpeechPlayback, disableHeyGenie, openFollowupWindow, pushDiagEvent, showSpeechBubble, speakText]);
+
+  const startHandsFreeController = useCallback(
+    async (opts?: { persistPref?: boolean }) => {
+      if (recognitionRunningRef.current && (recognitionRef.current || continuousVadActiveRef.current)) {
+        return; // Single authoritative instance guard
+      }
+
+      setError(null);
+      fatalErrorRef.current = false;
+      setVoiceState("initializing");
+
+      const stream = await requestMicStream();
+      if (!stream) return;
+      startAudioMeter(stream);
+
+      const Ctor = getSpeechRecognitionConstructor();
+      if (!Ctor) {
+        if (user) {
+          activateContinuousVadMode();
+          return;
+        }
+        setVoiceState("error");
+        setAnimState("error");
+        setError("Please sign in to use hands-free Gemini voice conversation, or type commands.");
+        return;
+      }
+
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+
+      const rec = new Ctor();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = voiceLangRef.current;
+      retryCountRef.current = 0;
+
+      rec.onstart = () => {
+        recognitionRunningRef.current = true;
+        pushDiagEvent("rec:start", {
+          recognitionEngine: "browser_speech",
+          recognitionRunning: true,
+          lastError: null,
+        });
+        if (!isSpeakingRef.current && !followupWindowActiveRef.current && !awaitingFollowupCmdRef.current) {
+          setVoiceState("standby");
+          setAnimState("standby");
+        }
+      };
+
+      rec.onaudiostart = () => {
+        pushDiagEvent("rec:audiostart");
+      };
+      rec.onspeechstart = () => {
+        pushDiagEvent("rec:speechstart");
+      };
+
+      rec.onresult = (ev) => {
+        retryCountRef.current = 0; // Reset retries on successful recognition
+        let interim = "";
+        let finalChunk = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+          const item = ev.results[i];
+          const t = item[0]?.transcript || "";
+          if (item.isFinal) finalChunk += ` ${t}`;
+          else interim += ` ${t}`;
+        }
+        if (interim.trim()) {
+          setTranscriptDraft(interim.trim());
+          pushDiagEvent("rec:interim", { lastInterimTranscript: interim.trim() });
+          if (awaitingFollowupCmdRef.current || followupWindowActiveRef.current) {
+            setVoiceState("listening");
+            setAnimState("listening");
+          }
+        }
+        const finalized = finalChunk.trim();
+        if (!finalized) return;
+
+        // While Genie is speaking, only accept explicit barge-in / interruption commands
+        if (isSpeakingRef.current) {
+          const interrupt = parseInterruptionCommand(finalized);
+          if (!interrupt.isStopSpeaking && !interrupt.isStopListening && !interrupt.isCancelRequest) {
+            return;
+          }
+          cancelSpeechPlayback();
+          pushDiagEvent("rec:barge-in", { lastFinalTranscript: finalized });
+          if (interrupt.isStopListening) {
+            disableHeyGenie();
+            return;
+          }
+          if (interrupt.isCancelRequest) {
+            abortRef.current?.abort();
+            showSpeechBubble("Request stopped. What would you like next?");
+            openFollowupWindow();
+            return;
+          }
+          if (!interrupt.remainingCommand) {
+            showSpeechBubble("Stopped. I'm listening...", 3500);
+            openFollowupWindow();
+            return;
+          }
+          setTranscriptDraft(interrupt.remainingCommand);
+          void sendCommandRef.current(interrupt.remainingCommand, { speakReply: true, fromVoice: true });
+          return;
+        }
+
+        const now = Date.now();
+        if (
+          lastProcessedTranscriptRef.current.text === finalized.toLowerCase() &&
+          now - lastProcessedTranscriptRef.current.at < 1500
+        ) {
+          return;
+        }
+        lastProcessedTranscriptRef.current = { text: finalized.toLowerCase(), at: now };
+
+        const parsed = parseWakeTranscript(finalized);
+        pushDiagEvent("rec:final", {
+          lastFinalTranscript: finalized,
+          wakeWordDetected: parsed.hasWakeWord,
+          restartAttempts: 0,
+        });
+
+        if (parsed.hasWakeWord) {
+          setIsOpen(true);
+          if (parsed.isStopListening) {
+            disableHeyGenie();
+            return;
+          }
+          if (parsed.command) {
+            awaitingFollowupCmdRef.current = false;
+            setVoiceState("wake_detected");
+            setAnimState("wake");
+            setTranscriptDraft(parsed.command);
+            void sendCommandRef.current(parsed.command, { speakReply: true, fromVoice: true });
+          } else {
+            awaitingFollowupCmdRef.current = true;
+            setVoiceState("listening");
+            setAnimState("listening");
+            speakText("Yes, how can I help?", { openFollowupAfter: false });
+            if (awaitCmdTimerRef.current !== null) window.clearTimeout(awaitCmdTimerRef.current);
+            awaitCmdTimerRef.current = window.setTimeout(() => {
+              awaitingFollowupCmdRef.current = false;
+              if (voiceEnabledRef.current && !followupWindowActiveRef.current) {
+                setVoiceState("standby");
+                setAnimState("standby");
+              }
+            }, 10_000);
+          }
+        } else if (awaitingFollowupCmdRef.current || followupWindowActiveRef.current) {
+          awaitingFollowupCmdRef.current = false;
+          if (awaitCmdTimerRef.current !== null) {
+            window.clearTimeout(awaitCmdTimerRef.current);
+            awaitCmdTimerRef.current = null;
+          }
+          setTranscriptDraft(finalized);
+          void sendCommandRef.current(finalized, { speakReply: true, fromVoice: true });
+        }
+      };
+
+      rec.onerror = (ev) => {
+        const errCode = ev.error || "unknown";
+        pushDiagEvent(`rec:error(${errCode})`, { lastError: errCode });
+        if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          fatalErrorRef.current = true;
+          setPermissionDenied(true);
+          setVoiceEnabled(false);
+          clearVoiceEnabledPreference();
+          setVoiceState("permission_required");
+          setAnimState("error");
+          setError("Microphone permission denied or speech service blocked. Use Tap to Speak or text.");
+          return;
+        }
+        if (errCode === "network" || errCode === "service-not-allowed") {
+          if (user && voiceEnabledRef.current) {
+            activateContinuousVadMode();
+            return;
+          }
+          setVoiceState("recovering");
+          setError("Browser speech service network error. Sign in for continuous hands-free Gemini voice.");
+        }
+        if (errCode !== "no-speech" && errCode !== "aborted") {
+          retryCountRef.current += 1;
+          setDiagnostics((prev) => ({ ...prev, restartAttempts: retryCountRef.current }));
+        }
+      };
+
+      rec.onend = () => {
+        recognitionRunningRef.current = false;
+        pushDiagEvent("rec:end", { recognitionRunning: false });
+        if (voiceEnabledRef.current && !isSpeakingRef.current && !fatalErrorRef.current) {
+          const backoff = computeBackoffMs(retryCountRef.current);
+          if (retryCountRef.current > 0) setVoiceState("recovering");
+          safeRestartRecognition(backoff);
+        }
+      };
+
+      recognitionRef.current = rec;
+      setVoiceEnabled(true);
+      voiceEnabledRef.current = true;
+      if (opts?.persistPref !== false) {
+        saveVoicePreferences({ enabled: true, lang: voiceLangRef.current, muted: mutedRef.current });
+      }
+      setVoiceState("standby");
+      setAnimState("standby");
+      try {
+        rec.start();
+      } catch {
+        // ignore
+      }
+    },
+    [activateContinuousVadMode, disableHeyGenie, pushDiagEvent, requestMicStream, safeRestartRecognition, speakText, startAudioMeter, user],
+  );
+
+  const enableHeyGenie = useCallback(async () => {
+    await startHandsFreeController({ persistPref: true });
+  }, [startHandsFreeController]);
+
+  // Gemini audio transcription fallback (short intentional clip <= 8s, authenticated, never retained)
+  const stopRecordingClip = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+  }, []);
+
+  const tapToSpeak = useCallback(async () => {
+    if (recordingClip) {
+      stopRecordingClip();
+      return;
+    }
+    const stream = await requestMicStream();
+    if (!stream) return;
+    startAudioMeter(stream);
+
+    if (typeof MediaRecorder === "undefined") {
+      setError("Audio recording is not supported in this browser. Please type your command.");
+      return;
+    }
+    if (!user) {
+      setError("Please log in first to use audio transcription, or type a navigation command.");
+      return;
+    }
+
+    const chunks: Blob[] = [];
+    const rec = new MediaRecorder(stream);
+    mediaRecorderRef.current = rec;
+    setRecordingClip(true);
+    setVoiceState("listening");
+    setAnimState("listening");
+    pushDiagEvent("gemini-audio:record-start", { recognitionEngine: "gemini_audio_fallback" });
+
+    rec.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunks.push(ev.data);
+    };
+    rec.onstop = async () => {
+      setRecordingClip(false);
+      if (!voiceEnabledRef.current) stopAudioMeter();
+      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+      if (blob.size < 400) {
+        setVoiceState(voiceEnabledRef.current ? "standby" : "disabled");
+        setAnimState(voiceEnabledRef.current ? "standby" : "idle");
+        return;
+      }
+      setVoiceState("processing");
+      setAnimState("understanding");
+      try {
+        const res = await api.transcribeAudio(blob, voiceLangRef.current);
+        if (res.transcript) {
+          setTranscriptDraft(res.transcript);
+          pushDiagEvent("gemini-audio:transcribed", { lastFinalTranscript: res.transcript });
+          await sendCommandRef.current(res.transcript, { speakReply: true, fromVoice: true });
+        } else {
+          setVoiceState(voiceEnabledRef.current ? "standby" : "disabled");
+          setAnimState(voiceEnabledRef.current ? "standby" : "idle");
+        }
+      } catch (err) {
+        const msg = err instanceof ApiClientError ? err.message : "Audio transcription failed.";
+        setError(msg);
+        setVoiceState("error");
+        setAnimState("error");
+      }
+    };
+
+    rec.start();
+    window.setTimeout(() => {
+      if (rec.state === "recording") rec.stop();
+    }, 8000);
+  }, [pushDiagEvent, recordingClip, requestMicStream, startAudioMeter, stopAudioMeter, stopRecordingClip, user]);
+
+  // Hydration-safe capability, voiceschanged, permission & persistent standby restoration
+  useEffect(() => {
+    const Ctor = getSpeechRecognitionConstructor();
+    const hasMicApi = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
+    const supported = Boolean(Ctor) || hasMicApi;
+    setVoiceSupported(supported);
+    const prefs = loadVoicePreferences();
+    setMutedState(prefs.muted);
+    mutedRef.current = prefs.muted;
+    setVoiceLangState(prefs.lang);
+    voiceLangRef.current = prefs.lang;
+
+    setDiagnostics((prev) => ({
+      ...prev,
+      browserSupported: supported,
+      recognitionEngine: supported ? "browser_speech" : "gemini_audio_fallback",
+    }));
+
+    const handleVoicesChanged = () => {
+      // Trigger voice list refresh for Edge/Chrome async voice loading
+      if (isSpeechSynthesisSupported()) {
+        window.speechSynthesis.getVoices();
+      }
+    };
+    if (isSpeechSynthesisSupported()) {
+      handleVoicesChanged();
+      window.speechSynthesis.addEventListener?.("voiceschanged", handleVoicesChanged);
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        try {
+          recognitionRef.current?.stop();
+        } catch {
+          // ignore
+        }
+      } else if (voiceEnabledRef.current && !isSpeakingRef.current) {
+        safeRestartRecognition(300);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    if (typeof navigator !== "undefined" && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "microphone" as PermissionName })
+        .then((status) => {
+          setDiagnostics((prev) => ({
+            ...prev,
+            permissionState: status.state as VoiceDiagnostics["permissionState"],
+          }));
+          if (status.state === "denied") {
+            setPermissionDenied(true);
+            if (prefs.enabled) setVoiceState("permission_required");
+          } else if (prefs.enabled && status.state === "granted" && supported) {
+            void startHandsFreeController({ persistPref: false });
+          } else if (prefs.enabled) {
+            setVoiceState("permission_required");
+          }
+        })
+        .catch(() => {
+          if (prefs.enabled) setVoiceState("permission_required");
+        });
+    } else if (prefs.enabled) {
+      setVoiceState("permission_required");
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      if (isSpeechSynthesisSupported()) {
+        window.speechSynthesis.removeEventListener?.("voiceschanged", handleVoicesChanged);
+      }
+    };
+  }, [safeRestartRecognition, startHandsFreeController]);
+
+  // Reset private assistant state & stop listening on logout / user switch
+  const prevUserIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const curId = user?.id ?? null;
+    if (prevUserIdRef.current !== null && prevUserIdRef.current !== curId) {
+      disableHeyGenie();
+      setActiveSessionId(null);
+      setMessages([]);
+      setToolTrace([]);
+      setStreamingText("");
+      setLastReply("");
+      setError(null);
+      setTranscriptDraft("");
+    }
+    prevUserIdRef.current = curId;
+  }, [disableHeyGenie, user?.id]);
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort();
@@ -550,9 +1356,10 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       } catch {
         // ignore
       }
+      stopAudioMeter();
       stopSpeaking();
     };
-  }, [stopSpeaking]);
+  }, [stopAudioMeter, stopSpeaking]);
 
   return (
     <GlobalGenieContext.Provider
@@ -579,8 +1386,14 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         mouthOpen,
         animState,
         lastAction,
+        diagnostics,
+        recordingClip,
+        speechBubble,
+        clearSpeechBubble,
         sendCommand,
         enableHeyGenie,
+        tapToSpeak,
+        stopRecordingClip,
         disableHeyGenie,
         stopSpeaking,
         replayLastReply,

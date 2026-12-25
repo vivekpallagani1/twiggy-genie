@@ -419,13 +419,56 @@ export const api = {
     apiFetch<SessionSummaryOut>(`/api/genie/sessions/${sessionId}/constraints`, {
       method: "DELETE",
     }),
+  deleteGenieSession: (sessionId: string) =>
+    apiFetch<void>(`/api/genie/sessions/${sessionId}`, {
+      method: "DELETE",
+    }),
+  transcribeAudio: async (
+    blob: Blob,
+    language: string,
+  ): Promise<{ transcript: string; model: string; uncertain?: boolean }> => {
+    const form = new FormData();
+    const ext = blob.type.includes("wav") ? "wav" : "webm";
+    form.append("audio", blob, `command.${ext}`);
+    form.append("language", language);
+    const headers = new Headers();
+    if (inMemoryAccessToken) {
+      headers.set("Authorization", `Bearer ${inMemoryAccessToken}`);
+    }
+    const res = await fetch(`${getApiBaseUrl()}/api/genie/transcribe`, {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: form,
+    });
+    if (!res.ok) {
+      throw await parseErrorResponse(res);
+    }
+    return (await res.json()) as { transcript: string; model: string; uncertain?: boolean };
+  },
 
   streamGenieMessage: async (
     sessionId: string,
     message: string,
     onEvent: (ev: ParsedSSEEvent) => void,
     signal?: AbortSignal,
+    options?: {
+      preferredLanguage?: string;
+      appContext?: {
+        current_route?: string;
+        restaurant_id?: string;
+        dish_id?: string;
+        order_id?: string;
+      };
+    },
   ): Promise<void> => {
+    const payloadBody: Record<string, unknown> = { message };
+    if (options?.preferredLanguage) {
+      payloadBody.preferred_language = options.preferredLanguage;
+    }
+    if (options?.appContext) {
+      payloadBody.app_context = options.appContext;
+    }
     const doFetch = async () =>
       fetch(`${getApiBaseUrl()}/api/genie/sessions/${sessionId}/stream`, {
         method: "POST",
@@ -434,7 +477,7 @@ export const api = {
           "Content-Type": "application/json",
           ...(inMemoryAccessToken ? { Authorization: `Bearer ${inMemoryAccessToken}` } : {}),
         },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify(payloadBody),
         signal,
       });
 

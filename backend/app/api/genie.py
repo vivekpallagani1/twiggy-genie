@@ -6,7 +6,7 @@ import json
 from collections.abc import AsyncIterator
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Header, Request, status
+from fastapi import APIRouter, Body, Depends, File, Form, Header, Request, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -110,7 +110,12 @@ async def send_genie_message(
 ) -> SendMessageResponse:
     _enforce_genie_rate_limit(principal.user.id)
     result = await orchestrator.run_genie_turn(
-        db, user=principal.user, session_id=session_id, message=payload.message
+        db,
+        user=principal.user,
+        session_id=session_id,
+        message=payload.message,
+        preferred_language=payload.preferred_language,
+        app_context=payload.app_context.model_dump() if payload.app_context else None,
     )
     return SendMessageResponse(
         session_id=result.session_id,
@@ -137,7 +142,12 @@ async def stream_genie_message(
     async def _event_generator() -> AsyncIterator[str]:
         try:
             async for ev in orchestrator.stream_genie_turn(
-                db, user=principal.user, session_id=session_id, message=payload.message
+                db,
+                user=principal.user,
+                session_id=session_id,
+                message=payload.message,
+                preferred_language=payload.preferred_language,
+                app_context=payload.app_context.model_dump() if payload.app_context else None,
             ):
                 if await request.is_disconnected():
                     break
@@ -210,3 +220,80 @@ def reset_genie_constraints(
 ) -> SessionSummaryOut:
     updated = orchestrator.reset_session_constraints(db, principal.user, session_id)
     return _to_session_summary(updated)
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_genie_session(
+    session_id: UUID,
+    principal: AuthenticatedPrincipal = Depends(require_web_user),
+    db: Session = Depends(get_db),
+) -> None:
+    orchestrator.delete_session(db, principal.user, session_id)
+
+
+_ALLOWED_AUDIO_MIMES = {"audio/webm", "audio/ogg", "audio/wav", "audio/mp4", "audio/mpeg"}
+_MAX_TRANSCRIBE_BYTES = 2 * 1024 * 1024  # 2 MB (~20s compressed speech)
+
+
+@router.post("/transcribe", status_code=status.HTTP_200_OK)
+async def transcribe_voice_command(
+    audio: UploadFile = File(...),
+    language: str = Form(default="en-IN"),
+    principal: AuthenticatedPrincipal = Depends(require_web_user),
+) -> dict[str, Any]:
+    """Transcribe short, intentionally captured voice commands via Gemini without storing audio."""
+    _enforce_genie_rate_limit(principal.user.id)
+    settings = get_settings()
+    if not settings.gemini_api_key:
+        raise AppError(
+            status_code=503,
+            code="PROVIDER_UNAVAILABLE",
+            message="Gemini transcription is not configured.",
+        )
+
+    raw_mime = (audio.content_type or "audio/webm").split(";")[0].strip().lower()
+    if raw_mime not in _ALLOWED_AUDIO_MIMES:
+        raise AppError(
+            status_code=415,
+            code="UNSUPPORTED_AUDIO_FORMAT",
+            message=f"Unsupported audio format '{raw_mime}'.",
+        )
+
+    raw_bytes = await audio.read(_MAX_TRANSCRIBE_BYTES + 1)
+    if not raw_bytes:
+        raise AppError(status_code=400, code="EMPTY_AUDIO", message="No audio data received.")
+    if len(raw_bytes) > _MAX_TRANSCRIBE_BYTES:
+        raise AppError(
+            status_code=413,
+            code="AUDIO_TOO_LARGE",
+            message="Voice command clip exceeds 2 MB limit.",
+        )
+
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    prompt = (
+        f"Transcribe this short Indian-English food-ordering voice command verbatim (locale: {language}). "
+        "Common app terms: Genie Chat, Track and Details, View Menu, Order History, Restaurants, Profile, Cart, Checkout. "
+        "Common Indian dish names: Masala Dosa, Paneer Butter Masala, Biryani, Chole Bhature, Idli, Sambar, Dal Makhani. "
+        "Preserve exact dish names, restaurant names, numbers, quantities ('two' vs 'three'), currency amounts ('300' vs '3000'), "
+        "dietary terms ('veg', 'jain', 'eggetarian', 'nonveg'), allergens ('peanut' vs 'no peanut'), and negations ('do not order', 'don't order'). "
+        "If the audio contains only silence, background noise, or unintelligible speech, return an empty string. "
+        "Do NOT invent or force unrelated words. Return ONLY the spoken transcript text with no quotes or commentary."
+    )
+    resp = await client.aio.models.generate_content(
+        model=settings.gemini_model,
+        contents=[
+            types.Part.from_bytes(data=raw_bytes, mime_type=raw_mime),
+            prompt,
+        ],
+    )
+    transcript = (resp.text or "").strip().strip('"').strip("'")
+    lowered = transcript.lower()
+    if lowered in {"", "[silence]", "(silence)", "[inaudible]", "(inaudible)", "[noise]", "(noise)", "none"}:
+        return {"transcript": "", "model": settings.gemini_model, "uncertain": True}
+    return {"transcript": transcript, "model": settings.gemini_model, "uncertain": len(transcript) < 2}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from sqlalchemy import Select, and_, exists, func, or_, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -19,6 +19,52 @@ from app.schemas.catalogue import (
     RestaurantSearchResponse,
 )
 from app.services.eta_service import estimate_travel_minutes
+
+
+_DISH_TOKEN_ALIASES: dict[str, tuple[str, ...]] = {
+    "biriyani": ("biryani",),
+    "briyani": ("biryani",),
+    "biryani": ("biryani",),
+    "dosai": ("dosa",),
+    "dosa": ("dosa",),
+    "chana": ("chana", "chole"),
+    "channa": ("chana", "chole"),
+    "chole": ("chole", "chana"),
+    "bhature": ("bhature", "bhatura"),
+    "bhatura": ("bhature", "bhatura"),
+    "parota": ("paratha", "parotta"),
+    "parotta": ("paratha", "parotta"),
+    "paratha": ("paratha", "parotta"),
+    "pulao": ("pulao", "pulav"),
+    "pulav": ("pulao", "pulav"),
+    "panneer": ("paneer",),
+    "idly": ("idli",),
+    "wada": ("vada",),
+    "kurma": ("korma", "kurma"),
+    "korma": ("korma", "kurma"),
+}
+
+
+def _apply_dish_name_filter(stmt: Select, dish_name: str) -> Select:
+    """Match exact, partial, token-reordered (e.g. 'butter paneer'), and Indian spelling variants."""
+    cleaned = " ".join(dish_name.strip().lower().split())
+    if not cleaned:
+        return stmt
+    tokens = [t for t in cleaned.split(" ") if t and t not in {"with", "and", "in", "of", "the"}]
+    if not tokens:
+        return stmt.where(Dish.name.ilike(f"%{cleaned}%"))
+
+    token_clauses = []
+    for tok in tokens:
+        variants = _DISH_TOKEN_ALIASES.get(tok, (tok,))
+        if len(variants) == 1:
+            token_clauses.append(Dish.name.ilike(f"%{variants[0]}%"))
+        else:
+            token_clauses.append(or_(*(Dish.name.ilike(f"%{v}%") for v in variants)))
+
+    if len(token_clauses) == 1:
+        return stmt.where(token_clauses[0])
+    return stmt.where(or_(Dish.name.ilike(f"%{cleaned}%"), and_(*token_clauses)))
 
 
 def _apply_dish_safety_filters(
@@ -53,8 +99,7 @@ def _apply_dish_safety_filters(
             stmt = stmt.where(~Dish.allergens.contains([allergen]))
 
     if dish_name:
-        pattern = f"%{dish_name.strip()}%"
-        stmt = stmt.where(Dish.name.ilike(pattern))
+        stmt = _apply_dish_name_filter(stmt, dish_name)
 
     if min_price_paise is not None:
         stmt = stmt.where(Dish.price_paise >= min_price_paise)
@@ -205,7 +250,15 @@ def search_restaurants(
 
     total = len(projected)
     page = projected[offset : offset + limit]
-    return RestaurantSearchResponse(items=page, total=total, limit=limit, offset=offset)
+    has_more = (offset + len(page)) < total
+    return RestaurantSearchResponse(
+        items=page,
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_more=has_more,
+        next_offset=(offset + len(page)) if has_more else None,
+    )
 
 
 def get_restaurant(session: Session, restaurant_id: str) -> RestaurantOut:
@@ -275,6 +328,7 @@ def get_menu(
 
     total = int(session.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
     dishes = list(session.scalars(stmt.offset(offset).limit(limit)).all())
+    has_more = (offset + len(dishes)) < total
 
     return MenuResponse(
         restaurant=RestaurantOut(**project_restaurant_dict(rest)),
@@ -282,6 +336,8 @@ def get_menu(
         total=total,
         limit=limit,
         offset=offset,
+        has_more=has_more,
+        next_offset=(offset + len(dishes)) if has_more else None,
     )
 
 
@@ -332,7 +388,16 @@ def search_dishes(
         max_prep_minutes=max_prep_minutes,
         min_dish_rating=min_rating,
     )
-    stmt = stmt.order_by(Dish.rating.desc(), Dish.price_paise.asc(), Dish.id.asc())
+    if dish_name and dish_name.strip():
+        q_clean = " ".join(dish_name.strip().lower().split())
+        exact_rank = case(
+            (func.lower(Dish.name) == q_clean, 0),
+            (func.lower(Dish.name).like(f"{q_clean}%"), 1),
+            else_=2,
+        )
+        stmt = stmt.order_by(exact_rank.asc(), Dish.rating.desc(), Dish.price_paise.asc(), Dish.id.asc())
+    else:
+        stmt = stmt.order_by(Dish.rating.desc(), Dish.price_paise.asc(), Dish.id.asc())
 
     if (
         max_eta_minutes is not None and user_lat is not None and user_lng is not None
@@ -383,20 +448,26 @@ def search_dishes(
         all_rows.sort(key=_score)
         total = len(all_rows)
         page_dishes = [d for d, _, _, _ in all_rows[offset : offset + limit]]
+        has_more = (offset + len(page_dishes)) < total
         return DishSearchResponse(
             items=[DishOut(**project_dish_dict(d)) for d in page_dishes],
             total=total,
             limit=limit,
             offset=offset,
+            has_more=has_more,
+            next_offset=(offset + len(page_dishes)) if has_more else None,
         )
 
     total = int(session.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
     dishes = list(session.scalars(stmt.offset(offset).limit(limit)).all())
+    has_more = (offset + len(dishes)) < total
     return DishSearchResponse(
         items=[DishOut(**project_dish_dict(d)) for d in dishes],
         total=total,
         limit=limit,
         offset=offset,
+        has_more=has_more,
+        next_offset=(offset + len(dishes)) if has_more else None,
     )
 
 
