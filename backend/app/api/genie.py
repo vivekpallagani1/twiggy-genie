@@ -246,13 +246,6 @@ async def transcribe_voice_command(
 ) -> dict[str, Any]:
     """Transcribe short, intentionally captured voice commands via Gemini without storing audio."""
     _enforce_genie_rate_limit(principal.user.id)
-    settings = get_settings()
-    if not settings.gemini_api_key:
-        raise AppError(
-            status_code=503,
-            code="PROVIDER_UNAVAILABLE",
-            message="Gemini transcription is not configured.",
-        )
 
     raw_mime = (audio.content_type or "audio/webm").split(";")[0].strip().lower()
     if raw_mime not in _ALLOWED_AUDIO_MIMES:
@@ -270,6 +263,14 @@ async def transcribe_voice_command(
             status_code=413,
             code="AUDIO_TOO_LARGE",
             message="Voice command clip exceeds 2 MB limit.",
+        )
+
+    settings = get_settings()
+    if not settings.gemini_api_key:
+        raise AppError(
+            status_code=503,
+            code="PROVIDER_UNAVAILABLE",
+            message="Gemini transcription is not configured.",
         )
 
     from google import genai
