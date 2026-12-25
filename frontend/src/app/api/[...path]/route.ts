@@ -45,12 +45,31 @@ async function proxyRequest(
   const hasBody = method !== "GET" && method !== "HEAD";
   const body = hasBody ? await request.arrayBuffer() : undefined;
 
-  const upstream = await fetch(targetUrl, {
-    method,
-    headers,
-    body,
-    redirect: "manual",
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(targetUrl, {
+      method,
+      headers,
+      body,
+      redirect: "manual",
+    });
+  } catch {
+    return Response.json(
+      {
+        error: {
+          code: "BACKEND_UNAVAILABLE",
+          message: "The server is waking up (cold start). Please wait a moment and try again.",
+        },
+      },
+      {
+        status: 503,
+        headers: {
+          "cache-control": "no-store",
+          vary: "Cookie, Authorization, Origin",
+        },
+      },
+    );
+  }
 
   const respHeaders = new Headers();
   const contentType = upstream.headers.get("content-type");

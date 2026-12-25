@@ -29,6 +29,7 @@ export default function RegisterPage() {
   const [city, setCity] = useState<string>("Bengaluru");
   const [budget, setBudget] = useState<string>("500");
   const [error, setError] = useState<string | null>(null);
+  const [coldStartNotice, setColdStartNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [giftState, setGiftState] = useState<GiftBoxState>("idle");
 
@@ -40,23 +41,34 @@ export default function RegisterPage() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+    setColdStartNotice(null);
     setSubmitting(true);
     setGiftState("pending");
     try {
-      await register({
-        email: email.trim(),
-        password,
-        full_name: fullName.trim() || undefined,
-        diet,
-        allergens,
-        city,
-        default_budget_rupees: budget.trim() ? Number(budget) : null,
-      });
+      await register(
+        {
+          email: email.trim(),
+          password,
+          full_name: fullName.trim() || undefined,
+          diet,
+          allergens,
+          city,
+          default_budget_rupees: budget.trim() ? Number(budget) : null,
+        },
+        {
+          onColdStart: () =>
+            setColdStartNotice(
+              "Waking up the backend server (free-tier cold start takes ~30–60s). Retrying automatically...",
+            ),
+        },
+      );
+      setColdStartNotice(null);
       setGiftState("revealed");
       setTimeout(() => {
         router.push("/profile");
       }, 550);
     } catch (err) {
+      setColdStartNotice(null);
       setGiftState("error");
       setSubmitting(false);
       if (err instanceof ApiClientError) {
@@ -80,6 +92,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        {coldStartNotice && <AlertBanner tone="info" message={coldStartNotice} />}
         {error && <AlertBanner tone="error" message={error} />}
 
         <form onSubmit={handleSubmit} className="space-y-4">

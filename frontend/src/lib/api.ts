@@ -86,42 +86,74 @@ async function parseErrorResponse(res: Response): Promise<ApiClientError> {
   return new ApiClientError(res.status, "HTTP_ERROR", `Request failed with status ${res.status}`);
 }
 
+const COLD_START_STATUSES = new Set([502, 503, 504]);
+
 export async function refreshCookieSession(): Promise<AuthTokenResponse | null> {
   if (refreshInFlight) {
     return refreshInFlight;
   }
   refreshInFlight = (async () => {
-    try {
-      const res = await fetch(`${getApiBaseUrl()}/api/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Refresh-Mode": "cookie",
-        },
-        body: JSON.stringify({}),
-      });
-      if (!res.ok) {
-        inMemoryAccessToken = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 65_000);
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Refresh-Mode": "cookie",
+          },
+          body: JSON.stringify({}),
+          signal: controller.signal,
+        });
+        if (COLD_START_STATUSES.has(res.status) && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 2500));
+          continue;
+        }
+        if (!res.ok) {
+          inMemoryAccessToken = null;
+          return null;
+        }
+        const data = (await res.json()) as AuthTokenResponse;
+        inMemoryAccessToken = data.access_token;
+        return data;
+      } catch {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
         return null;
+      } finally {
+        clearTimeout(timer);
       }
-      const data = (await res.json()) as AuthTokenResponse;
-      inMemoryAccessToken = data.access_token;
-      return data;
-    } catch {
-      return null;
-    } finally {
-      refreshInFlight = null;
     }
-  })();
+    return null;
+  })().finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 
 async function apiFetch<T>(
   path: string,
-  options: RequestInit & { skipAuth?: boolean; retryOn401?: boolean } = {},
+  options: RequestInit & {
+    skipAuth?: boolean;
+    retryOn401?: boolean;
+    retryOnColdStart?: boolean;
+    onColdStart?: () => void;
+    timeoutMs?: number;
+  } = {},
 ): Promise<T> {
-  const { skipAuth = false, retryOn401 = true, headers: customHeaders, ...rest } = options;
+  const {
+    skipAuth = false,
+    retryOn401 = true,
+    retryOnColdStart = false,
+    onColdStart,
+    timeoutMs = 65_000,
+    headers: customHeaders,
+    ...rest
+  } = options;
   const headers = new Headers(customHeaders);
   if (!headers.has("Content-Type") && rest.body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -130,60 +162,83 @@ async function apiFetch<T>(
     headers.set("Authorization", `Bearer ${inMemoryAccessToken}`);
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
-  const signal = rest.signal || controller.signal;
+  const maxAttempts = retryOnColdStart ? 3 : 1;
 
-  try {
-    const res = await fetch(`${getApiBaseUrl()}${path}`, {
-      ...rest,
-      headers,
-      credentials: "include",
-      signal,
-    });
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const signal = rest.signal || controller.signal;
 
-    if (res.status === 401 && !skipAuth && retryOn401) {
-      const refreshed = await refreshCookieSession();
-      if (refreshed) {
-        headers.set("Authorization", `Bearer ${refreshed.access_token}`);
-        const retryRes = await fetch(`${getApiBaseUrl()}${path}`, {
-          ...rest,
-          headers,
-          credentials: "include",
-          signal,
-        });
-        if (!retryRes.ok) {
-          throw await parseErrorResponse(retryRes);
-        }
-        if (retryRes.status === 204) return undefined as T;
-        return (await retryRes.json()) as T;
+    try {
+      const res = await fetch(`${getApiBaseUrl()}${path}`, {
+        ...rest,
+        headers,
+        credentials: "include",
+        signal,
+      });
+
+      if (COLD_START_STATUSES.has(res.status) && attempt < maxAttempts - 1) {
+        onColdStart?.();
+        await new Promise((r) => setTimeout(r, 3000));
+        continue;
       }
-    }
 
-    if (!res.ok) {
-      throw await parseErrorResponse(res);
+      if (res.status === 401 && !skipAuth && retryOn401) {
+        const refreshed = await refreshCookieSession();
+        if (refreshed) {
+          headers.set("Authorization", `Bearer ${refreshed.access_token}`);
+          const retryRes = await fetch(`${getApiBaseUrl()}${path}`, {
+            ...rest,
+            headers,
+            credentials: "include",
+            signal,
+          });
+          if (!retryRes.ok) {
+            throw await parseErrorResponse(retryRes);
+          }
+          if (retryRes.status === 204) return undefined as T;
+          return (await retryRes.json()) as T;
+        }
+      }
+
+      if (!res.ok) {
+        throw await parseErrorResponse(res);
+      }
+      if (res.status === 204) return undefined as T;
+      return (await res.json()) as T;
+    } catch (err) {
+      if (attempt < maxAttempts - 1 && !(err instanceof ApiClientError)) {
+        onColdStart?.();
+        await new Promise((r) => setTimeout(r, 3000));
+        continue;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeout);
     }
-    if (res.status === 204) return undefined as T;
-    return (await res.json()) as T;
-  } finally {
-    clearTimeout(timeout);
   }
+  throw new ApiClientError(503, "BACKEND_UNAVAILABLE", "Server is waking up. Please try again.");
 }
 
 export const api = {
   // Auth
-  register: async (payload: {
-    email: string;
-    password: string;
-    full_name?: string;
-    diet?: string;
-    allergens?: string[];
-    city?: string;
-    default_budget_rupees?: number | null;
-  }): Promise<AuthTokenResponse> => {
+  register: async (
+    payload: {
+      email: string;
+      password: string;
+      full_name?: string;
+      diet?: string;
+      allergens?: string[];
+      city?: string;
+      default_budget_rupees?: number | null;
+    },
+    opts?: { onColdStart?: () => void },
+  ): Promise<AuthTokenResponse> => {
     const data = await apiFetch<AuthTokenResponse>("/api/auth/register", {
       method: "POST",
       skipAuth: true,
+      retryOnColdStart: true,
+      onColdStart: opts?.onColdStart,
       headers: { "X-Refresh-Mode": "cookie" },
       body: JSON.stringify(payload),
     });
@@ -191,10 +246,15 @@ export const api = {
     return data;
   },
 
-  login: async (payload: { email: string; password: string }): Promise<AuthTokenResponse> => {
+  login: async (
+    payload: { email: string; password: string },
+    opts?: { onColdStart?: () => void },
+  ): Promise<AuthTokenResponse> => {
     const data = await apiFetch<AuthTokenResponse>("/api/auth/login", {
       method: "POST",
       skipAuth: true,
+      retryOnColdStart: true,
+      onColdStart: opts?.onColdStart,
       headers: { "X-Refresh-Mode": "cookie" },
       body: JSON.stringify(payload),
     });

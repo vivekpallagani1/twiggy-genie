@@ -7,16 +7,19 @@ import type { AuthUserSummary } from "@/lib/types";
 interface AuthContextValue {
   user: AuthUserSummary | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<AuthUserSummary>;
-  register: (payload: {
-    email: string;
-    password: string;
-    full_name?: string;
-    diet?: string;
-    allergens?: string[];
-    city?: string;
-    default_budget_rupees?: number | null;
-  }) => Promise<AuthUserSummary>;
+  login: (email: string, password: string, opts?: { onColdStart?: () => void }) => Promise<AuthUserSummary>;
+  register: (
+    payload: {
+      email: string;
+      password: string;
+      full_name?: string;
+      diet?: string;
+      allergens?: string[];
+      city?: string;
+      default_budget_rupees?: number | null;
+    },
+    opts?: { onColdStart?: () => void },
+  ) => Promise<AuthUserSummary>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -48,23 +51,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void restore();
   }, [restore]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await api.login({ email, password });
-    setUser(res.user);
-    return res.user;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string, opts?: { onColdStart?: () => void }) => {
+      const res = await api.login({ email, password }, opts);
+      setUser(res.user);
+      return res.user;
+    },
+    [],
+  );
 
   const register = useCallback(
-    async (payload: {
-      email: string;
-      password: string;
-      full_name?: string;
-      diet?: string;
-      allergens?: string[];
-      city?: string;
-      default_budget_rupees?: number | null;
-    }) => {
-      const res = await api.register(payload);
+    async (
+      payload: {
+        email: string;
+        password: string;
+        full_name?: string;
+        diet?: string;
+        allergens?: string[];
+        city?: string;
+        default_budget_rupees?: number | null;
+      },
+      opts?: { onColdStart?: () => void },
+    ) => {
+      const res = await api.register(payload, opts);
       setUser(res.user);
       return res.user;
     },

@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [coldStartNotice, setColdStartNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [clocheState, setClocheState] = useState<ClocheState>("idle");
 
@@ -23,21 +24,29 @@ export default function LoginPage() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+    setColdStartNotice(null);
     setSubmitting(true);
     setClocheState("pending");
     try {
-      await login(email.trim(), password);
+      await login(email.trim(), password, {
+        onColdStart: () =>
+          setColdStartNotice(
+            "Waking up the backend server (free-tier cold start takes ~30–60s). Retrying automatically...",
+          ),
+      });
+      setColdStartNotice(null);
       setClocheState("revealed");
       setTimeout(() => {
         router.push("/genie");
       }, 550);
     } catch (err) {
+      setColdStartNotice(null);
       setClocheState("error");
       setSubmitting(false);
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError("Unable to reach the server. Please try again.");
+        setError("Unable to reach the server. Please wait a moment and try again.");
       }
     }
   };
@@ -56,6 +65,7 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {coldStartNotice && <AlertBanner tone="info" message={coldStartNotice} />}
         {error && <AlertBanner tone="error" message={error} />}
 
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -51,4 +51,33 @@ describe("api client cookie refresh", () => {
     const [, init] = fetchMock.mock.calls[0];
     expect((init.headers as Headers).get("X-Refresh-Mode")).toBe("cookie");
   });
+
+  it("retries login automatically on 502 cold-start response and notifies callback", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("<html>502</html>", { status: 502 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            access_token: "tok-after-wake",
+            token_type: "bearer",
+            expires_in_seconds: 900,
+            scope: "user:web",
+            user: { id: "u1", email: "a@example.com" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const onColdStart = vi.fn();
+
+    const p = api.login({ email: "a@example.com", password: "Password123!" }, { onColdStart });
+    await vi.runAllTimersAsync();
+    const res = await p;
+    expect(res.access_token).toBe("tok-after-wake");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onColdStart).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
 });
