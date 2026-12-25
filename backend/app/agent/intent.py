@@ -1,4 +1,4 @@
-"""Deterministic intent & constraint extraction for Genie multi-turn conversations."""
+"""Hybrid multilingual deterministic NLU & intent/constraint extraction for Genie."""
 
 from __future__ import annotations
 
@@ -7,24 +7,86 @@ from dataclasses import dataclass, field
 
 from app.core.normalization import ALLERGEN_ALIASES
 
+_SPOKEN_NUMBERS: dict[str, int] = {
+    # English
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "fifteen": 15,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+    "hundred": 100,
+    "two hundred": 200,
+    "three hundred": 300,
+    "four hundred": 400,
+    "five hundred": 500,
+    "six hundred": 600,
+    "seven hundred": 700,
+    "eight hundred": 800,
+    "thousand": 1000,
+    # Hinglish / Hindi transliterated
+    "ek": 1,
+    "do": 2,
+    "teen": 3,
+    "char": 4,
+    "paanch": 5,
+    "sau": 100,
+    "do sau": 200,
+    "teen sau": 300,
+    "char sau": 400,
+    "paanch sau": 500,
+    # Telugu-English transliterated
+    "okati": 1,
+    "rendu": 2,
+    "mudu": 3,
+    "naalugu": 4,
+    "aidu": 5,
+    "vanda": 100,
+    "rendu vandalu": 200,
+    "mudu vandalu": 300,
+    "naalugu vandalu": 400,
+    "aidu vandalu": 500,
+}
+
+_HALF_HOUR_RE = re.compile(
+    r"\b(?:half\s+an\s+hour|aadha\s+ghanta|ara\s+ganta)\b",
+    re.IGNORECASE,
+)
+_QUARTER_HOUR_RE = re.compile(
+    r"\b(?:quarter\s+(?:of\s+an\s+)?hour|15\s*min(?:ute)?s?)\b",
+    re.IGNORECASE,
+)
+
 # Strip time expressions before budget extraction so "within 30 minutes" is never parsed as INR 30.
 _TIME_EXPR_RE = re.compile(
-    r"\b(?:within|under|in|less\s+than|below)?\s*\d{1,3}\s*(?:min(?:ute)?s?|mins?|hr|hrs|hour|hours)\b",
+    r"\b(?:within|under|in|less\s+than|below)?\s*\d{1,3}\s*(?:min(?:ute)?s?|mins?|nimishallo|hr|hrs|hour|hours)\b",
     re.IGNORECASE,
 )
 _ETA_RE = re.compile(
-    r"(?:within|under|in|less\s+than)\s*(\d{1,3})\s*(?:min(?:ute)?s?|mins?)\b",
+    r"(?:within|under|in|less\s+than)\s*(\d{1,3})\s*(?:min(?:ute)?s?|mins?)\b"
+    r"|(\d{1,3})\s*(?:minute\s+mein|mins?\s+mein|nimishallo|nimishalalo)\b",
     re.IGNORECASE,
 )
 # Budget semantics: inclusive upper bound (total_paise <= max_total_rupees * 100).
 _BUDGET_RE = re.compile(
-    r"(?:(?:under|below|within|max(?:imum)?(?:\s+budget)?|budget(?:\s+of)?)\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})|(?:₹|rs\.?|inr)\s*(\d{2,6}))(?!\s*(?:min(?:ute)?s?|mins?|hr|hrs|hour|hours)\b)",
+    r"(?:(?:under|below|within|max(?:imum)?(?:\s+budget)?|budget(?:\s+of)?)\s*(?:₹|rs\.?|inr|rupees|rupaye)?\s*(\d{2,6})"
+    r"|(?:₹|rs\.?|inr)\s*(\d{2,6})"
+    r"|(\d{2,6})\s*(?:rupaye\s+ke\s+andar|ke\s+andar|rupees\s+ke\s+andar|lopala|kante\s+takkuva|rupees\s+lopala))",
     re.IGNORECASE,
 )
 
 # Allergen patterns: "no X", "without X", "allergic to X", "X free", "X-free"
 _ALLERGEN_CLAUSE_RE = re.compile(
-    r"\b(?:no|without|allerg(?:ic|y)\s+to|free\s+of)\s+([a-zA-Z0-9_\- ]{2,45}?)(?=(?:,|\.|;|\bunder\b|\bbelow\b|\bwithin\b|\bin\b|\bfor\b|\bi\s+am\b|\bi'm\b|$))",
+    r"\b(?:no|without|allerg(?:ic|y)\s+to|free\s+of|bina)\s+([a-zA-Z0-9_\- ]{2,45}?)(?=(?:,|\.|;|\bunder\b|\bbelow\b|\bwithin\b|\bin\b|\bfor\b|\bi\s+am\b|\bi'm\b|$))",
     re.IGNORECASE,
 )
 _SUFFIX_FREE_RE = re.compile(
@@ -47,11 +109,17 @@ _ALLERGEN_NON_FOOD_STOPWORDS = {
     "worries",
     "idea",
     "preference",
+    "peanuts_or_anything",
 }
 
 _QUOTED_TEXT_RE = re.compile(r"([\"']).*?\1")
 _NEGATED_DESTRUCTIVE_RE = re.compile(
-    r"\b(?:don't|do\s+not|dont|never|not|stop|avoid|shouldn't|wouldn't)\b.{0,24}\b(?:cancel|clear|empty)\b",
+    r"\b(?:don't|do\s+not|dont|never|not|stop|avoid|shouldn't|wouldn't|mat|vaddu)\b.{0,28}\b(?:cancel|clear|empty|cheyyaku|karo)\b"
+    r"|\b(?:cancel|clear)\s+(?:mat\s+karo|cheyyaku)\b",
+    re.IGNORECASE,
+)
+_NEGATED_ORDER_RE = re.compile(
+    r"\b(?:do\s+not|don't|dont|not)\s+(?:place|order|confirm)\b|\babhi\s+order\s+mat\s+karo\b|\border\s+cheyyaku\b",
     re.IGNORECASE,
 )
 _QUESTION_CANCEL_RE = re.compile(
@@ -68,16 +136,63 @@ _EXPLICIT_CLEAR_CART_RE = re.compile(
     re.IGNORECASE,
 )
 _APPROVAL_YES_RE = re.compile(
-    r"^\s*(?:yes|yep|yeah|confirm|confirmed|approve|approved|go\s+ahead|place\s+(?:the\s+)?order|proceed)\s*[!.]*\s*$",
+    r"^\s*(?:yes|yep|yeah|confirm|confirmed|approve|approved|go\s+ahead|place\s+(?:the\s+)?order|proceed|haan\s+confirm)\s*[!.]*\s*$",
     re.IGNORECASE,
 )
 _AMBIGUOUS_GENERIC_RE = re.compile(
-    r"^\s*(?:order\s+)?(?:something\s+nice|anything\s+good|surprise\s+me|food|order\s+food)\s*[?!.]*\s*$",
+    r"^\s*(?:order\s+)?(?:something\s+nice|anything\s+good|surprise\s+me|food|order\s+food|kuch\s+accha|kuch\s+bhi)\s*[?!.]*\s*$",
     re.IGNORECASE,
 )
 _QUANTITY_ONLY_RE = re.compile(
-    r"^\s*(?:make\s+it\s+(?:two|2|three|3|four|4)|add\s+one\s+more|double\s+it)\s*[!.]*\s*$",
+    r"^\s*(?:(?:actually,?\s*)?(?:make\s+it|isko|quantity)\s+(?:two|2|three|3|four|4|do|rendu)(?:\s+(?:kar\s+do|cheyyi))?|add\s+one\s+more|double\s+it|ek\s+aur|inkokati)\s*[!.]*\s*$",
     re.IGNORECASE,
+)
+_QUANTITY_EXTRACT_RE = re.compile(
+    r"\b(?:make\s+it|isko|quantity)\s+(\d{1,2}|two|three|four|do|rendu)\b|\b(\d{1,2})\s+(?:plates?|items?|pcs)\b",
+    re.IGNORECASE,
+)
+
+_HINGLISH_MARKERS = (
+    "mujhe",
+    "chahiye",
+    "dikhao",
+    "rupaye",
+    "ke andar",
+    "kar do",
+    "isko",
+    "mera order",
+    "kahan hai",
+    "teekha",
+    "kam teekha",
+    "abhi",
+    "mat karo",
+    "kuch",
+    "bina",
+)
+_TELUGU_EN_MARKERS = (
+    "naaku",
+    "kavali",
+    "chupinchu",
+    "lopala",
+    "rendu",
+    "cheyyi",
+    "ekkada",
+    "undi",
+    "karam",
+    "takkuva",
+    "vaddu",
+    "cheyyaku",
+    "okati",
+)
+
+_NAV_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
+    ("profile", "/profile", re.compile(r"\b(?:open|show|go\s+to|view)\s+(?:my\s+)?profile\b", re.IGNORECASE)),
+    ("addresses", "/profile", re.compile(r"\b(?:open|show|manage|go\s+to)\s+(?:my\s+)?address(?:es)?\b", re.IGNORECASE)),
+    ("preferences", "/profile", re.compile(r"\b(?:open|show|go\s+to)\s+(?:my\s+)?preferences?\b", re.IGNORECASE)),
+    ("restaurants", "/restaurants", re.compile(r"\b(?:open|browse|show|go\s+to)\s+(?:the\s+)?restaurants?\b", re.IGNORECASE)),
+    ("cart", "/genie", re.compile(r"\b(?:open|show|view)\s+(?:my\s+)?cart\b", re.IGNORECASE)),
+    ("orders", "/orders", re.compile(r"\b(?:open|show|view|where\s+is|track)\s+(?:my\s+)?orders?\b|\bmera\s+order\s+kahan\s+hai\b|\bna\s+order\s+ekkada\s+undi\b", re.IGNORECASE)),
+    ("home", "/", re.compile(r"\b(?:open|go\s+to)\s+(?:the\s+)?home(?:\s+page)?\b", re.IGNORECASE)),
 )
 
 
@@ -95,6 +210,35 @@ class ExtractedTurnIntent:
     explicit_clear_cart: bool = False
     is_conversational_approval: bool = False
     clarification_needed: str | None = None
+    detected_language: str = "en"
+    primary_intent: str = "order_or_recommend"
+    quantity_requested: int | None = None
+    navigation_target: str | None = None
+    navigation_route: str | None = None
+    negated_order_placement: bool = False
+
+
+def _normalize_spoken_numbers(text: str) -> str:
+    """Convert spoken number words and half/quarter hour phrases into digits."""
+    out = _HALF_HOUR_RE.sub("30 minutes", text)
+    out = _QUARTER_HOUR_RE.sub("15 minutes", out)
+    # Replace multi-word numbers first, then single-word numbers.
+    for phrase in sorted(_SPOKEN_NUMBERS.keys(), key=len, reverse=True):
+        val = _SPOKEN_NUMBERS[phrase]
+        out = re.sub(rf"\b{re.escape(phrase)}\b", str(val), out, flags=re.IGNORECASE)
+    return out
+
+
+def _detect_language(text: str, lowered: str) -> str:
+    if any("\u0900" <= ch <= "\u097f" for ch in text):
+        return "hi"
+    if any("\u0c00" <= ch <= "\u0c7f" for ch in text):
+        return "te"
+    if any(m in lowered for m in _TELUGU_EN_MARKERS):
+        return "te_en"
+    if any(m in lowered for m in _HINGLISH_MARKERS):
+        return "hinglish"
+    return "en"
 
 
 def _extract_allergens_from_text(lowered: str) -> tuple[list[str], list[str]]:
@@ -143,35 +287,63 @@ def extract_turn_intent(
     has_pending_confirmation: bool,
     active_cancellable_order_count: int = 0,
 ) -> ExtractedTurnIntent:
-    """Extract deterministic constraints, destructive intent, and ambiguity checks."""
+    """Extract deterministic multilingual constraints, intents, and ambiguity checks."""
     text = message.strip()
     lowered = text.lower()
+    detected_lang = _detect_language(text, lowered)
 
-    eta_match = _ETA_RE.search(text)
-    max_eta_minutes = int(eta_match.group(1)) if eta_match else None
+    normalized = _normalize_spoken_numbers(text)
+    norm_lower = normalized.lower()
 
-    text_without_time = _TIME_EXPR_RE.sub(" ", text)
+    eta_match = _ETA_RE.search(normalized)
+    max_eta_minutes: int | None = None
+    if eta_match:
+        eta_val = eta_match.group(1) or eta_match.group(2)
+        if eta_val:
+            max_eta_minutes = int(eta_val)
+
+    text_without_time = _TIME_EXPR_RE.sub(" ", normalized)
     budget_match = _BUDGET_RE.search(text_without_time)
     max_total_rupees: int | None = None
     if budget_match:
-        raw_num = budget_match.group(1) or budget_match.group(2)
+        raw_num = budget_match.group(1) or budget_match.group(2) or budget_match.group(3)
         if raw_num:
             max_total_rupees = int(raw_num)
 
     min_spice: int | None = None
     max_spice: int | None = None
-    if any(p in lowered for p in ("less spicy", "not spicy", "mild", "low spice", "non spicy")):
+    if any(
+        p in norm_lower
+        for p in (
+            "less spicy",
+            "not spicy",
+            "not too spicy",
+            "mild",
+            "low spice",
+            "non spicy",
+            "kam teekha",
+            "takkuva karam",
+            "spicy vaddu",
+        )
+    ):
         max_spice = 2
-    elif "spicy" in lowered:
+    elif any(p in norm_lower for p in ("spicy", "teekha", "masaledar", "chatpata", "karam")):
         min_spice = 3
 
     requested_diet: str | None = None
-    if re.search(r"\bjain\b", lowered):
+    if re.search(r"\bjain\b|జైన్", norm_lower):
         requested_diet = "jain"
-    elif re.search(r"\bvegetarian\b|\bveg\s+only\b|\bpure\s+veg\b", lowered):
+    elif re.search(r"\bvegetarian\b|\bveg\b|\bshakahari\b|शाकाहारी|శాకాహారి", norm_lower):
         requested_diet = "veg"
 
     extra_allergens, unknown_allergens = _extract_allergens_from_text(lowered)
+
+    qty_requested: int | None = None
+    q_match = _QUANTITY_EXTRACT_RE.search(normalized)
+    if q_match:
+        q_raw = q_match.group(1) or q_match.group(2)
+        if q_raw and q_raw.isdigit():
+            qty_requested = max(1, min(50, int(q_raw)))
 
     # Destructive intent must NOT come from quoted text, negations, or policy questions.
     unquoted = _QUOTED_TEXT_RE.sub(" ", text)
@@ -182,7 +354,30 @@ def extract_turn_intent(
     order_id_match = _ORDER_ID_RE.search(unquoted)
     cancel_order_id = order_id_match.group(1).lower() if order_id_match else None
 
-    is_approval = bool(has_pending_confirmation and _APPROVAL_YES_RE.match(text))
+    negated_order = bool(_NEGATED_ORDER_RE.search(unquoted))
+    is_approval = bool(has_pending_confirmation and not negated_order and _APPROVAL_YES_RE.match(text))
+
+    nav_target: str | None = None
+    nav_route: str | None = None
+    for target, route, pat in _NAV_PATTERNS:
+        if pat.search(text):
+            nav_target = target
+            nav_route = route
+            break
+
+    primary_intent = "order_or_recommend"
+    if is_approval:
+        primary_intent = "approve_confirmation"
+    elif explicit_cancel:
+        primary_intent = "cancel_order"
+    elif explicit_clear:
+        primary_intent = "clear_cart"
+    elif nav_target == "orders":
+        primary_intent = "track_order"
+    elif nav_target is not None:
+        primary_intent = "navigate"
+    elif _QUANTITY_ONLY_RE.match(text):
+        primary_intent = "modify_quantity"
 
     clarification: str | None = None
     if not is_approval:
@@ -218,4 +413,10 @@ def extract_turn_intent(
         explicit_clear_cart=explicit_clear,
         is_conversational_approval=is_approval,
         clarification_needed=clarification,
+        detected_language=detected_lang,
+        primary_intent=primary_intent,
+        quantity_requested=qty_requested,
+        navigation_target=nav_target,
+        navigation_route=nav_route,
+        negated_order_placement=negated_order,
     )

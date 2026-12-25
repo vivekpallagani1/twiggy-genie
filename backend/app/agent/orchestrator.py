@@ -330,6 +330,62 @@ async def _execute_genie_turn(
                 events=events,
             )
 
+        if extracted.navigation_target and extracted.primary_intent == "navigate":
+            nav_msg = {
+                "profile": "Opening your profile and dietary settings.",
+                "addresses": "Opening your delivery addresses.",
+                "preferences": "Opening your learned food preferences.",
+                "restaurants": "Opening the restaurant catalogue.",
+                "cart": "Opening your cart.",
+                "home": "Opening the home page.",
+            }.get(extracted.navigation_target, f"Opening {extracted.navigation_target}.")
+            await _emit(
+                "ui_action",
+                {
+                    "type": "navigate",
+                    "target": extracted.navigation_target,
+                    "route": extracted.navigation_route,
+                },
+            )
+            await _emit("text_delta", {"delta": nav_msg})
+            meta = {
+                "model": None,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0,
+                "estimated_cost_usd": 0.0,
+                "is_estimated_cost": True,
+                "tool_call_count": 0,
+                "llm_call_count": 0,
+                "latency_ms": int((time.monotonic() - turn_start) * 1000),
+                "ui_action": {
+                    "type": "navigate",
+                    "target": extracted.navigation_target,
+                    "route": extracted.navigation_route,
+                },
+            }
+            msg_row = _persist_turn_messages(
+                db,
+                chat_session=chat_session,
+                user_text=message,
+                assistant_text=nav_msg,
+                tool_calls=[],
+                tool_results=[],
+                metadata=meta,
+                new_context=ctx,
+            )
+            await _emit("message_complete", {"message_id": str(msg_row.id), "reply": nav_msg, "metadata": meta})
+            return AgentTurnResult(
+                session_id=session_id,
+                message_id=msg_row.id,
+                reply=nav_msg,
+                tool_calls=[],
+                tool_results=[],
+                context=ctx,
+                metadata=meta,
+                events=events,
+            )
+
         # 3. Provider initialization (fails cleanly with 503 if GEMINI_API_KEY missing).
         if provider_factory is not None:
             provider = provider_factory(cfg)
@@ -373,7 +429,19 @@ async def _execute_genie_turn(
             active_constraints=updated_constraints,
             context=ctx,
             preference_note=preference_note,
+            detected_language=extracted.detected_language,
+            primary_intent=extracted.primary_intent,
+            negated_order_placement=extracted.negated_order_placement,
         )
+        if extracted.navigation_target == "orders":
+            await _emit(
+                "ui_action",
+                {
+                    "type": "navigate",
+                    "target": "orders",
+                    "route": "/orders",
+                },
+            )
         history = _build_bounded_history(db, session_id)
         messages: list[dict[str, Any]] = [*history, {"role": "user", "content": message}]
 
@@ -480,7 +548,8 @@ async def _execute_genie_turn(
             messages.append({"role": "tool_results", "results": turn_tool_results})
         else:
             final_text = (
-                "I reached the iteration limit while working on your request. Please let me know how you'd like to continue."
+                "I couldn't find a dish matching all of your active constraints within the step limit. "
+                "Would you like to relax a non-safety constraint like your budget, delivery time, or spice level?"
             )
 
         await _emit("text_delta", {"delta": final_text})
