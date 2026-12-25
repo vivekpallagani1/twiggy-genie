@@ -146,8 +146,9 @@ See [evals/README.md](evals/README.md) for reproduction commands and [evals/repo
 
 - **GitHub Repository**: `https://github.com/vivekpallagani1/twiggy-genie` (public `main`, CI run `51270368683` passed).
 - **Neon Production Database**: `twiggy-genie-prod` (PostgreSQL `16.16`, AWS Singapore, Free plan, `twiggy_genie` with SSL required, Alembic `0004_phase8_user_preferences`, `120` restaurants / `3,000` dishes / `0` initial user rows).
-- **Phase 9E Production E2E**: Verified live Vercel + Render + Neon + Gemini (`gemini-3.5-flash-lite`), same-origin `/api/[...path]` proxy, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, all `14` remote `/mcp` tools, `PLACED → DELIVERED` live order tracking, G2 preference learning, and a 7-case bounded production smoke eval (`7/7` passed, `0` safety violations). Official 40-intent baseline (`35/40 = 87.5%`) preserved.
-- **Free-Tier Limitations**: Render Free tier (`512 MB` RAM, `0.1` CPU) spins down after 15m idle (~30–60s cold start); `FORWARDED_ALLOW_IPS=127.0.0.1` is kept restrictive until Render proxy CIDRs are verified.
+- **Phase 9E Production E2E**: Verified live Vercel + Render + Neon + Gemini (`gemini-3.5-flash-lite`), same-origin `/api/[...path]` proxy, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, all `14` remote `/mcp` tools, `PLACED → DELIVERED` live order tracking, G2 preference learning, and a 7-case bounded production smoke eval (`6/7` passed / `85.7%`, `0` safety violations; `official_1` hit iteration limit prior to the `search_dishes` `max_eta_minutes` fix). Official 40-intent baseline (`35/40 = 87.5%`) preserved.
+- **Global Voice & Animated Genie**: Application-wide floating Genie character (`GenieCharacter`) with state-driven animations, draggable lamp minimize/expand, unified text + hands-free `"Hey Genie"` voice (`SpeechRecognition` + `speechSynthesis`, browser-dependent), and multilingual NLU (English, Hindi, Hinglish, Telugu, Telugu-English). See [docs/WALKTHROUGH_PREP.md](docs/WALKTHROUGH_PREP.md) for architecture & interview notes.
+- **Free-Tier Limitations**: Render Free tier (`512 MB` RAM, `0.1` CPU) spins down after 15m idle (~30–60s cold start; handled with automatic auth cold-start retries); `FORWARDED_ALLOW_IPS=127.0.0.1` is kept restrictive until Render proxy CIDRs are verified.
 
 ## Submission Note
 

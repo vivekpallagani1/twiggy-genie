@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
+import { FloatingGenieAssistant } from "@/components/FloatingGenieAssistant";
+import { GlobalGenieProvider } from "@/components/GlobalGenieProvider";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
@@ -14,8 +16,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-brand-cream font-sans text-brand-ink antialiased">
         <AuthProvider>
-          <Navbar />
-          <main>{children}</main>
+          <GlobalGenieProvider>
+            <Navbar />
+            <main>{children}</main>
+            <FloatingGenieAssistant />
+          </GlobalGenieProvider>
         </AuthProvider>
       </body>
     </html>
