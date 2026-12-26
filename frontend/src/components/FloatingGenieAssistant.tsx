@@ -12,6 +12,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 import { GenieCharacter } from "@/components/GenieCharacter";
 import { useGlobalGenie } from "@/components/GlobalGenieProvider";
 
@@ -36,6 +37,7 @@ const VOICE_STATUS_BADGES: Record<string, string> = {
  * compact voice/mute/minimize controls, and a link to the dedicated /genie chat history.
  */
 export function FloatingGenieAssistant() {
+  const { user } = useAuth();
   const {
     isOpen,
     setIsOpen,
@@ -95,6 +97,10 @@ export function FloatingGenieAssistant() {
   const containerStyle: React.CSSProperties | undefined = pos
     ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto" }
     : undefined;
+
+  if (!user) {
+    return null;
+  }
 
   // Minimized golden lamp state
   if (!isOpen && !voiceEnabled) {

@@ -83,10 +83,65 @@ async function parseErrorResponse(res: Response): Promise<ApiClientError> {
   } catch {
     // Non-JSON error body
   }
+  if (COLD_START_STATUSES.has(res.status)) {
+    return new ApiClientError(
+      res.status,
+      "BACKEND_UNAVAILABLE",
+      "Our service is starting up. Please wait a moment.",
+    );
+  }
   return new ApiClientError(res.status, "HTTP_ERROR", `Request failed with status ${res.status}`);
 }
 
 const COLD_START_STATUSES = new Set([502, 503, 504]);
+
+export async function waitForBackendReady(opts?: {
+  onColdStart?: () => void;
+  maxWaitMs?: number;
+}): Promise<boolean> {
+  const maxWaitMs = opts?.maxWaitMs ?? 90_000;
+  const deadline = Date.now() + maxWaitMs;
+  let notified = false;
+
+  while (Date.now() < deadline) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
+    const startedAt = Date.now();
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/ready`, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.ok) {
+        return true;
+      }
+      if (!COLD_START_STATUSES.has(res.status)) {
+        return true;
+      }
+      if (!notified) {
+        notified = true;
+        opts?.onColdStart?.();
+      }
+    } catch {
+      if (!notified) {
+        notified = true;
+        opts?.onColdStart?.();
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!notified && Date.now() - startedAt > 1500) {
+      notified = true;
+      opts?.onColdStart?.();
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    await new Promise((r) => setTimeout(r, Math.min(2500, remaining)));
+  }
+  return false;
+}
 
 export async function refreshCookieSession(): Promise<AuthTokenResponse | null> {
   if (refreshInFlight) {
@@ -234,19 +289,93 @@ export const api = {
     },
     opts?: { onColdStart?: () => void },
   ): Promise<{ message: string; user: AuthUserSummary }> => {
-    return apiFetch<{ message: string; user: AuthUserSummary }>("/api/auth/register", {
-      method: "POST",
-      skipAuth: true,
-      retryOnColdStart: true,
-      onColdStart: opts?.onColdStart,
-      body: JSON.stringify(payload),
-    });
+    const ready = await waitForBackendReady({ onColdStart: opts?.onColdStart });
+    if (!ready) {
+      throw new ApiClientError(
+        503,
+        "BACKEND_UNAVAILABLE",
+        "Our service is starting up. Please wait a moment.",
+      );
+    }
+
+    try {
+      return await apiFetch<{ message: string; user: AuthUserSummary }>("/api/auth/register", {
+        method: "POST",
+        skipAuth: true,
+        retryOnColdStart: false,
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      const isTransient =
+        !(err instanceof ApiClientError) || COLD_START_STATUSES.has(err.status);
+      if (!isTransient) {
+        throw err;
+      }
+
+      // Recover safely if registration succeeded in DB before proxy/gateway dropped the response.
+      opts?.onColdStart?.();
+      const recoveredReady = await waitForBackendReady({
+        onColdStart: opts?.onColdStart,
+        maxWaitMs: 60_000,
+      });
+      if (!recoveredReady) {
+        throw new ApiClientError(
+          503,
+          "BACKEND_UNAVAILABLE",
+          "Our service is starting up. Please wait a moment.",
+        );
+      }
+
+      try {
+        const probe = await apiFetch<AuthTokenResponse>("/api/auth/login", {
+          method: "POST",
+          skipAuth: true,
+          retryOnColdStart: false,
+          headers: { "X-Refresh-Mode": "cookie" },
+          body: JSON.stringify({ email: payload.email, password: payload.password }),
+        });
+        // Preserve registration without automatic login.
+        try {
+          await apiFetch("/api/auth/logout", {
+            method: "POST",
+            skipAuth: true,
+            body: JSON.stringify({}),
+          });
+        } catch {
+          // ignore logout cleanup error
+        }
+        inMemoryAccessToken = null;
+        return {
+          message: "Account created successfully. Please log in to continue.",
+          user: probe.user,
+        };
+      } catch (probeErr) {
+        if (probeErr instanceof ApiClientError && probeErr.status === 401) {
+          // Original register did not commit; safe to submit once now that backend is ready.
+          return apiFetch<{ message: string; user: AuthUserSummary }>("/api/auth/register", {
+            method: "POST",
+            skipAuth: true,
+            retryOnColdStart: false,
+            body: JSON.stringify(payload),
+          });
+        }
+        throw err;
+      }
+    }
   },
 
   login: async (
     payload: { email: string; password: string },
     opts?: { onColdStart?: () => void },
   ): Promise<AuthTokenResponse> => {
+    const ready = await waitForBackendReady({ onColdStart: opts?.onColdStart });
+    if (!ready) {
+      throw new ApiClientError(
+        503,
+        "BACKEND_UNAVAILABLE",
+        "Our service is starting up. Please wait a moment.",
+      );
+    }
     const data = await apiFetch<AuthTokenResponse>("/api/auth/login", {
       method: "POST",
       skipAuth: true,

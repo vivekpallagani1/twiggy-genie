@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     database_url: str = Field(
         default="postgresql+psycopg://twiggy:change_me_local_only@localhost:5432/twiggy_genie"
     )
-    db_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
+    db_connect_timeout_seconds: int = Field(default=15, ge=1, le=60)
 
     # Simulation fee defaults (ADR-009: integer paise; NOT real-world tax/GST)
     default_delivery_fee_paise: int = Field(default=0, ge=0)

@@ -20,6 +20,7 @@ class ReadinessResponse(BaseModel):
 
 
 @router.get("/health", response_model=HealthResponse, status_code=status.HTTP_200_OK)
+@router.get("/api/health", response_model=HealthResponse, status_code=status.HTTP_200_OK)
 def health_check() -> HealthResponse:
     """Liveness check: confirms the FastAPI process is running."""
     settings = get_settings()
@@ -31,6 +32,7 @@ def health_check() -> HealthResponse:
 
 
 @router.get("/ready", response_model=ReadinessResponse)
+@router.get("/api/ready", response_model=ReadinessResponse)
 def readiness_check(response: Response) -> ReadinessResponse:
     """Readiness check: verifies live PostgreSQL 16 connectivity via SELECT 1."""
     is_ready, error_type = check_database_connection()

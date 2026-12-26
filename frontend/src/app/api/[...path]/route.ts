@@ -52,13 +52,14 @@ async function proxyRequest(
       headers,
       body,
       redirect: "manual",
+      signal: AbortSignal.timeout(90_000),
     });
   } catch {
     return Response.json(
       {
         error: {
           code: "BACKEND_UNAVAILABLE",
-          message: "The server is waking up (cold start). Please wait a moment and try again.",
+          message: "Our service is starting up. Please wait a moment.",
         },
       },
       {
@@ -73,6 +74,26 @@ async function proxyRequest(
 
   const respHeaders = new Headers();
   const contentType = upstream.headers.get("content-type");
+  if (
+    (upstream.status === 502 || upstream.status === 503 || upstream.status === 504) &&
+    (!contentType || !contentType.toLowerCase().includes("application/json"))
+  ) {
+    return Response.json(
+      {
+        error: {
+          code: "BACKEND_UNAVAILABLE",
+          message: "Our service is starting up. Please wait a moment.",
+        },
+      },
+      {
+        status: upstream.status,
+        headers: {
+          "cache-control": "no-store",
+          vary: "Cookie, Authorization, Origin",
+        },
+      },
+    );
+  }
   if (contentType) respHeaders.set("content-type", contentType);
   respHeaders.set("vary", "Cookie, Authorization, Origin");
   const xAccel = upstream.headers.get("x-accel-buffering");

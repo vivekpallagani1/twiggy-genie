@@ -47,9 +47,7 @@ function LoginPageContent() {
     try {
       await login(email.trim(), password, {
         onColdStart: () =>
-          setColdStartNotice(
-            "Waking up the backend server (free-tier cold start takes ~30–60s). Retrying automatically...",
-          ),
+          setColdStartNotice("Our service is starting up. Please wait a moment."),
       });
       setColdStartNotice(null);
       setClocheState("revealed");

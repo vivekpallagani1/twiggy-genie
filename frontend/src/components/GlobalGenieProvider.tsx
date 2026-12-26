@@ -115,6 +115,8 @@ const INITIAL_DIAGNOSTICS: VoiceDiagnostics = {
 
 export function GlobalGenieProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const userRef = useRef(user);
+  userRef.current = user;
   const router = useRouter();
   const pathname = usePathname();
 
@@ -1106,6 +1108,9 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
 
   const startHandsFreeController = useCallback(
     async (opts?: { persistPref?: boolean }) => {
+      if (!userRef.current) {
+        return;
+      }
       if (recognitionRunningRef.current && (recognitionRef.current || continuousVadActiveRef.current)) {
         return; // Single authoritative instance guard
       }
@@ -1481,30 +1486,6 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
     window.addEventListener("twiggy:genie-turn-complete", onPageTurnComplete);
     document.addEventListener("visibilitychange", handleVisibility);
 
-    if (typeof navigator !== "undefined" && navigator.permissions?.query) {
-      navigator.permissions
-        .query({ name: "microphone" as PermissionName })
-        .then((status) => {
-          setDiagnostics((prev) => ({
-            ...prev,
-            permissionState: status.state as VoiceDiagnostics["permissionState"],
-          }));
-          if (status.state === "denied") {
-            setPermissionDenied(true);
-            if (prefs.enabled) setVoiceState("permission_required");
-          } else if (prefs.enabled && status.state === "granted" && supported) {
-            void startHandsFreeController({ persistPref: false });
-          } else if (prefs.enabled) {
-            setVoiceState("permission_required");
-          }
-        })
-        .catch(() => {
-          if (prefs.enabled) setVoiceState("permission_required");
-        });
-    } else if (prefs.enabled) {
-      setVoiceState("permission_required");
-    }
-
     return () => {
       window.removeEventListener("twiggy:genie-turn-complete", onPageTurnComplete);
       document.removeEventListener("visibilitychange", handleVisibility);
@@ -1512,9 +1493,9 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         window.speechSynthesis.removeEventListener?.("voiceschanged", handleVoicesChanged);
       }
     };
-  }, [safeRestartRecognition, startHandsFreeController]);
+  }, []);
 
-  // Automatically initialize Genie & restore session context after login
+  // Automatically initialize Genie & restore session/voice context ONLY after authentication
   const prevUserIdRef = useRef<string | null>(null);
   useEffect(() => {
     const curId = user?.id ?? null;
@@ -1522,8 +1503,55 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       setIsOpen(true);
       setAnimState((cur) => (cur === "disabled" ? "standby" : cur));
       void ensureSessionId().catch(() => {});
-    } else if (prevUserIdRef.current !== null && prevUserIdRef.current !== curId) {
-      disableHeyGenie();
+
+      const prefs = loadVoicePreferences();
+      const Ctor = getSpeechRecognitionConstructor();
+      const hasMicApi =
+        typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
+      const supported = Boolean(Ctor) || hasMicApi;
+
+      if (prefs.enabled && supported) {
+        if (typeof navigator !== "undefined" && navigator.permissions?.query) {
+          navigator.permissions
+            .query({ name: "microphone" as PermissionName })
+            .then((status) => {
+              if (!userRef.current) return;
+              setDiagnostics((prev) => ({
+                ...prev,
+                permissionState: status.state as VoiceDiagnostics["permissionState"],
+              }));
+              if (status.state === "denied") {
+                setPermissionDenied(true);
+                setVoiceState("permission_required");
+              } else if (status.state === "granted") {
+                void startHandsFreeController({ persistPref: false });
+              } else {
+                setVoiceState("permission_required");
+              }
+            })
+            .catch(() => {
+              if (userRef.current) setVoiceState("permission_required");
+            });
+        } else {
+          setVoiceState("permission_required");
+        }
+      }
+    } else if (!curId) {
+      if (prevUserIdRef.current !== null) {
+        disableHeyGenie();
+      } else {
+        try {
+          recognitionRef.current?.stop();
+        } catch {
+          // ignore
+        }
+        stopAudioMeter();
+        stopSpeaking();
+        setVoiceEnabled(false);
+        setVoiceState("disabled");
+        setAnimState("disabled");
+      }
+      abortRef.current?.abort();
       setIsOpen(false);
       setActiveSessionId(null);
       setMessages([]);
@@ -1534,7 +1562,14 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       setTranscriptDraft("");
     }
     prevUserIdRef.current = curId;
-  }, [disableHeyGenie, ensureSessionId, user?.id]);
+  }, [
+    disableHeyGenie,
+    ensureSessionId,
+    startHandsFreeController,
+    stopAudioMeter,
+    stopSpeaking,
+    user?.id,
+  ]);
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort();
