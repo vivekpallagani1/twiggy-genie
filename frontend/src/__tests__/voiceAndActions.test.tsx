@@ -8,6 +8,7 @@ import {
   clearVoiceEnabledPreference,
   computeBackoffMs,
   loadVoicePreferences,
+  parseIdleCommand,
   parseInterruptionCommand,
   parseWakeTranscript,
   sanitizeTextForSpeech,
@@ -216,12 +217,19 @@ describe("Hey Genie wake-word, voice safety, actions, and character states", () 
       target: "order_tracking",
       route: "/orders/ord_123abc",
     });
+    expect(parseIdleCommand("Go to idle mode")).toBe(true);
+    expect(parseIdleCommand("Bye, Genie")).toBe(true);
+    expect(parseIdleCommand("Order that")).toBe(false);
     expect(
-      validateUIAction({ type: "scroll", target: "scroll_down", route: "__scroll_down__" }),
+      validateUIAction({
+        type: "navigate",
+        target: "restaurant_menu",
+        route: "/restaurants/R005?dish=D0101",
+      }),
     ).toEqual({
-      type: "scroll",
-      target: "scroll_down",
-      route: "__scroll_down__",
+      type: "navigate",
+      target: "restaurant_menu",
+      route: "/restaurants/R005?dish=D0101",
     });
     expect(detectLocalNavigationAction("Open my cart")).toEqual({
       type: "navigate",
@@ -294,7 +302,7 @@ describe("Hey Genie wake-word, voice safety, actions, and character states", () 
     expect(screen.getByLabelText("Minimized Genie Lamp")).toBeTruthy();
 
     rerender(<GenieCharacter state="standby" size="expanded" audioLevel={50} />);
-    expect(screen.getByLabelText("Genie character (standby)").className).toContain("sm:w-[252px]");
+    expect(screen.getByLabelText("Genie character (standby)").className).toContain("sm:w-[244px]");
 
     for (const st of states) {
       rerender(<GenieCharacter state={st} mouthOpen={st === "speaking"} size="floating" />);

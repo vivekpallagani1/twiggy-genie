@@ -24,8 +24,11 @@ import { LiveOrderTrackerCard } from "@/components/LiveOrderTrackerCard";
 import { OrderConfirmationCard } from "@/components/OrderConfirmationCard";
 import { AlertBanner, Button, Card, Input, Spinner } from "@/components/ui";
 import { ApiClientError, api } from "@/lib/api";
-import { validateUIAction } from "@/lib/genieActions";
+import { validateUIAction, detectLocalNavigationAction } from "@/lib/genieActions";
+import { parseIdleCommand } from "@/lib/voice";
 import { formatRupeesFromPaise } from "@/lib/format";
+import { resolveDishImage } from "@/lib/foodImages";
+import { FormattedAssistantMessage } from "@/components/FormattedAssistantMessage";
 import type {
   CartOut,
   ChatMessageOut,
@@ -110,6 +113,41 @@ export default function GeniePage() {
       // ignore transient
     }
   }, []);
+
+  useEffect(() => {
+    const onCartUpdated = () => {
+      void refreshCart();
+      setPreview(null);
+      setAwaitingHighValueSecondStep(false);
+      setStaleReason(null);
+    };
+    const onPreviewUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<Record<string, unknown>>).detail;
+      const p = (detail?.preview ?? detail) as OrderPreviewResponse | undefined;
+      if (p && p.confirmation_id && Array.isArray(p.items)) {
+        setPreview(p);
+        setPreviewSource("genie");
+        setAwaitingHighValueSecondStep(p.second_approval_status === "AWAITING_SECOND_APPROVAL");
+        setStaleReason(null);
+        setConfirmError(null);
+        setPlacedOrder(null);
+      }
+    };
+    const onTurnComplete = (e: Event) => {
+      const detail = (e as CustomEvent<{ source?: string; sessionId?: string }>).detail;
+      if (detail?.source === "floating" && detail.sessionId && detail.sessionId === activeSessionId) {
+        void api.getGenieSession(detail.sessionId).then((res) => setMessages(res.messages)).catch(() => null);
+      }
+    };
+    window.addEventListener("twiggy:cart-updated", onCartUpdated);
+    window.addEventListener("twiggy:preview-updated", onPreviewUpdated);
+    window.addEventListener("twiggy:genie-turn-complete", onTurnComplete);
+    return () => {
+      window.removeEventListener("twiggy:cart-updated", onCartUpdated);
+      window.removeEventListener("twiggy:preview-updated", onPreviewUpdated);
+      window.removeEventListener("twiggy:genie-turn-complete", onTurnComplete);
+    };
+  }, [activeSessionId, refreshCart]);
 
   const loadSessionDetail = useCallback(async (sessionId: string) => {
     try {
@@ -274,9 +312,9 @@ export default function GeniePage() {
         } else {
           void refreshCart();
         }
-        if (preview) {
-          setStaleReason("Your cart changed after this preview was generated.");
-        }
+        setPreview(null);
+        setAwaitingHighValueSecondStep(false);
+        setStaleReason(null);
         break;
       case "order_preview": {
         const p = (data.preview ?? data) as OrderPreviewResponse;
@@ -356,8 +394,84 @@ export default function GeniePage() {
     };
     setMessages((prev) => [...prev, optimisticUser]);
 
+    if (parseIdleCommand(content)) {
+      const idleMsg: ChatMessageOut = {
+        id: `local-bot-${Date.now()}`,
+        role: "assistant",
+        content: "Going idle now. Say 'Hey Genie' or message me whenever you're ready!",
+        tool_calls: null,
+        tool_results: null,
+        metadata: null,
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, idleMsg]);
+      setStreaming(false);
+      return;
+    }
+
+    const localNav = detectLocalNavigationAction(content, "/genie");
+    if (localNav) {
+      let targetRoute = localNav.route;
+      if (localNav.target === "order_tracking") {
+        try {
+          const orders = await api.listOrders();
+          if (orders.length > 0) {
+            targetRoute = `/orders/${orders[0].id}`;
+          }
+        } catch {
+          // fall back to /orders
+        }
+      }
+      const alreadyThere = targetRoute === "/genie";
+      const navMsg: ChatMessageOut = {
+        id: `local-bot-${Date.now()}`,
+        role: "assistant",
+        content:
+          localNav.type === "scroll"
+            ? "Scrolling the page."
+            : localNav.target === "back"
+              ? "Going back to the previous page."
+              : alreadyThere
+                ? "You're already on the Genie Chat page."
+                : `Opening ${localNav.target.replace("_", " ")}.`,
+        tool_calls: null,
+        tool_results: null,
+        metadata: null,
+        created_at: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, navMsg]);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("twiggy:genie-turn-complete", {
+            detail: {
+              source: "page",
+              sessionId: activeSessionId,
+              reply: navMsg.content,
+              messageId: navMsg.id,
+              turnAt: Date.now(),
+            },
+          }),
+        );
+      }
+      setStreaming(false);
+      if (localNav.type === "scroll") {
+        if (localNav.target === "scroll_down") window.scrollBy({ top: 480, behavior: "smooth" });
+        else if (localNav.target === "scroll_up") window.scrollBy({ top: -480, behavior: "smooth" });
+        else if (localNav.target === "scroll_top") window.scrollTo({ top: 0, behavior: "smooth" });
+        else if (localNav.target === "scroll_bottom") window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      } else if (localNav.target === "back") {
+        router.back();
+      } else if (localNav.target === "forward") {
+        router.forward();
+      } else if (targetRoute !== "/genie") {
+        router.push(targetRoute);
+      }
+      return;
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
 
     try {
       await api.streamGenieMessage(activeSessionId, content, handleSSEEvent, controller.signal);
@@ -367,6 +481,19 @@ export default function GeniePage() {
       await refreshCart();
       const updatedList = await api.listGenieSessions();
       setSessions(updatedList);
+      const lastBot = [...detail.messages].reverse().find((m) => m.role === "assistant");
+      if (lastBot && typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("twiggy:genie-turn-complete", {
+            detail: {
+              source: "page",
+              sessionId: activeSessionId,
+              reply: lastBot.content,
+              messageId: lastBot.id,
+            },
+          }),
+        );
+      }
     } catch (err) {
       if ((err as Error).name === "AbortError") {
         setChatError("Generation stopped.");
@@ -376,6 +503,7 @@ export default function GeniePage() {
         setChatError("Streaming connection interrupted.");
       }
     } finally {
+      window.clearTimeout(timeoutId);
       setStreaming(false);
       abortRef.current = null;
     }
@@ -643,22 +771,96 @@ export default function GeniePage() {
                 </div>
               )}
 
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex animate-fade-up ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
+              {messages.map((msg) => {
+                const recDishes: Array<{
+                  id: string;
+                  name: string;
+                  restaurant_id?: string;
+                  restaurant_name?: string;
+                  price_rupees: number;
+                  rating: number;
+                  eta_minutes?: number;
+                  veg_type?: string;
+                }> = [];
+                if (msg.role === "assistant" && Array.isArray(msg.tool_results)) {
+                  for (const tr of msg.tool_results) {
+                    const r = tr?.result as { items?: Array<Record<string, unknown>> } | undefined;
+                    if (tr?.name === "search_dishes" && Array.isArray(r?.items)) {
+                      for (const item of r.items.slice(0, 3)) {
+                        if (item?.id && item?.name) {
+                          recDishes.push({
+                            id: String(item.id),
+                            name: String(item.name),
+                            restaurant_id: item.restaurant_id ? String(item.restaurant_id) : undefined,
+                            restaurant_name: item.restaurant_name ? String(item.restaurant_name) : undefined,
+                            price_rupees: Number(item.price_rupees || 0),
+                            rating: Number(item.rating || 0),
+                            eta_minutes: item.eta_minutes ? Number(item.eta_minutes) : undefined,
+                            veg_type: item.veg_type ? String(item.veg_type) : undefined,
+                          });
+                        }
+                      }
+                    }
+                  }
+                }
+                return (
                   <div
-                    className={`max-w-[85%] rounded-3xl px-4 py-3 text-base leading-relaxed whitespace-pre-wrap shadow-sm ${
-                      msg.role === "user"
-                        ? "bg-brand-orange-dark text-white"
-                        : "bg-brand-cream border border-brand-border text-brand-ink"
-                    }`}
+                    key={msg.id}
+                    className={`flex flex-col gap-2 animate-fade-up ${msg.role === "user" ? "items-end" : "items-start"}`}
                   >
-                    {msg.content}
+                    <div
+                      className={`max-w-[85%] rounded-3xl px-4 py-3 text-base leading-relaxed shadow-sm ${
+                        msg.role === "user"
+                          ? "bg-brand-orange-dark text-white whitespace-pre-wrap"
+                          : "bg-brand-cream border border-brand-border text-brand-ink"
+                      }`}
+                    >
+                      {msg.role === "user" ? (
+                        msg.content
+                      ) : (
+                        <FormattedAssistantMessage content={msg.content} />
+                      )}
+                    </div>
+                    {recDishes.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-[92%] w-full">
+                        {recDishes.map((d) => {
+                          const img = resolveDishImage(d.name, d.veg_type);
+                          return (
+                            <Link
+                              key={d.id}
+                              href={d.restaurant_id ? `/restaurants/${d.restaurant_id}?dish=${d.id}` : "/restaurants"}
+                              className="flex items-start gap-3 rounded-2xl border border-brand-border bg-white p-3 shadow-sm hover:border-brand-orange transition-colors"
+                            >
+                              {img.src ? (
+                                <img
+                                  src={img.src}
+                                  alt={img.alt}
+                                  className="w-16 h-16 rounded-xl object-cover shrink-0 border border-brand-border"
+                                />
+                              ) : (
+                                <div className="w-16 h-16 rounded-xl bg-orange-50 shrink-0" />
+                              )}
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <p className="text-sm font-semibold text-brand-ink leading-snug">{d.name}</p>
+                                {d.restaurant_name && (
+                                  <p className="text-xs text-brand-muted leading-snug">{d.restaurant_name}</p>
+                                )}
+                                <p className="text-xs font-semibold text-brand-orange-dark">
+                                  ₹{d.price_rupees} • ★ {d.rating}
+                                  {d.eta_minutes ? ` • ~${d.eta_minutes} min` : ""}
+                                </p>
+                                <span className="inline-block text-[11px] font-semibold text-brand-orange-dark underline pt-0.5">
+                                  View Dish →
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
               {/* Live Tool Trace */}
               {toolTrace.length > 0 && (

@@ -69,9 +69,14 @@ export function validateUIAction(raw: unknown): ValidatedUIAction | null {
   }
   const rawRoute = typeof obj.route === "string" ? obj.route.trim() : "";
   let route = ALLOWED_TARGETS[target];
-  if (target === "restaurants" && /^\/restaurants\?[a-zA-Z0-9_=&%+.+-]+$/.test(rawRoute)) {
+  if (target === "addresses" && rawRoute === "/profile#addresses") {
+    route = "/profile#addresses";
+  } else if (target === "restaurants" && /^\/restaurants\?[a-zA-Z0-9_=&%+.+-]+$/.test(rawRoute)) {
     route = rawRoute;
-  } else if (target === "restaurant_menu" && /^\/restaurants\/R\d{3}$/.test(rawRoute)) {
+  } else if (
+    target === "restaurant_menu" &&
+    /^\/restaurants\/R\d{3}(?:\?dish=D\d{4})?$/.test(rawRoute)
+  ) {
     route = rawRoute;
   } else if (
     (target === "orders" || target === "order_tracking") &&
@@ -86,31 +91,53 @@ export function validateUIAction(raw: unknown): ValidatedUIAction | null {
   };
 }
 
-export function detectLocalNavigationAction(text: string): ValidatedUIAction | null {
-  const t = text.trim().toLowerCase();
+export function normalizeSafeNavigationSpeech(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[!.?]+$/, "")
+    .replace(/\b(?:gini|geni|jeanie|g-e)\s+(?:chart|chat)\b|\bg-e-chart\b/g, "genie chat")
+    .replace(/\bgenie\s+chart\b/g, "genie chat")
+    .replace(/\bideal\s+mode\b/g, "idle mode")
+    .replace(/\boder\b/g, "order")
+    .replace(/\s+/g, " ");
+}
+
+export function detectLocalNavigationAction(text: string, currentPath?: string): ValidatedUIAction | null {
+  const t = normalizeSafeNavigationSpeech(text);
   if (!t) return null;
-  if (/\b(?:open|go\s+to|show)\s+(?:my\s+)?profile\b/.test(t)) {
+  if (/\b(?:open|go\s+to|navigate\s+to|show|view|take\s+me\s+to)\s+(?:my\s+)?profile\b/.test(t)) {
     return { type: "navigate", target: "profile", route: "/profile" };
   }
-  if (/\b(?:open|go\s+to|show|manage)\s+(?:my\s+)?address(?:es)?\b/.test(t)) {
-    return { type: "navigate", target: "addresses", route: "/profile" };
+  if (/\b(?:open|go\s+to|navigate\s+to|show|view|manage|take\s+me\s+to)\s+(?:my\s+)?address(?:es)?\b/.test(t)) {
+    return { type: "navigate", target: "addresses", route: "/profile#addresses" };
   }
-  if (/\b(?:open|go\s+to|show)\s+(?:my\s+)?preferences?\b/.test(t)) {
+  if (/\b(?:open|go\s+to|navigate\s+to|show|take\s+me\s+to)\s+(?:my\s+)?preferences?\b/.test(t)) {
     return { type: "navigate", target: "preferences", route: "/profile" };
   }
-  if (/\b(?:open|browse|go\s+to|show)\s+(?:the\s+)?restaurants?\b/.test(t)) {
+  if (/\b(?:open|go\s+to|navigate\s+to|show|view)\s+(?:the\s+)?menu\b/.test(t)) {
+    const restMatch = /^\/restaurants\/(R\d{3})/.exec(currentPath || "");
+    if (restMatch) {
+      return { type: "scroll", target: "scroll_down", route: "__scroll_down__" };
+    }
     return { type: "navigate", target: "restaurants", route: "/restaurants" };
   }
-  if (/\b(?:open|go\s+to|show|view)\s+(?:my\s+)?cart\b/.test(t)) {
+  if (/\b(?:open|browse|go\s+to|navigate\s+to|show|take\s+me\s+to)\s+(?:me\s+)?(?:the\s+)?restaurants?\b/.test(t)) {
+    return { type: "navigate", target: "restaurants", route: "/restaurants" };
+  }
+  if (/\b(?:open|go\s+to|navigate\s+to|show|view|take\s+me\s+to)\s+(?:me\s+)?(?:my\s+)?cart\b/.test(t)) {
     return { type: "navigate", target: "cart", route: "/genie" };
   }
-  if (/\b(?:open|go\s+to|show|view)\s+(?:my\s+)?orders?\b/.test(t)) {
+  if (/\b(?:track)\s+(?:my\s+)?(?:latest\s+)?order\b/.test(t)) {
+    return { type: "navigate", target: "order_tracking", route: "/orders" };
+  }
+  if (/\b(?:open|go\s+to|navigate\s+to|show|view|take\s+me\s+to)\s+(?:me\s+)?(?:my\s+)?orders?\b/.test(t)) {
     return { type: "navigate", target: "orders", route: "/orders" };
   }
-  if (/\b(?:open|go\s+to)\s+(?:the\s+)?home(?:\s+page)?\b/.test(t)) {
+  if (/^(?:go\s+home|take\s+me\s+home|open\s+home(?:\s+page)?|go\s+to\s+(?:the\s+)?home(?:\s+page)?|navigate\s+to\s+(?:the\s+)?home(?:\s+page)?)$/.test(t)) {
     return { type: "navigate", target: "home", route: "/" };
   }
-  if (/\b(?:open|go\s+to|take\s+me\s+to)\s+(?:the\s+)?(?:genie\s+chat|chatbot|ai\s+chat|chat\s+history)\b/.test(t)) {
+  if (/\b(?:open|go\s+to|navigate\s+to|show|take\s+me\s+to)\s+(?:the\s+|my\s+)?(?:genie\s+chat|chatbot|ai\s+chat|chat\s+history)(?:\s+page)?\b/.test(t)) {
     return { type: "navigate", target: "genie", route: "/genie" };
   }
   if (/\b(?:take\s+me\s+back|go\s+back|previous\s+page)\b/.test(t)) {

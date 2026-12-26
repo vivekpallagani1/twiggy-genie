@@ -61,8 +61,8 @@ export function OrderConfirmationCard({
         <div>
           <Badge tone="orange">Explicit Order Confirmation Required</Badge>
           <h3 className="text-xl font-bold text-brand-ink mt-2">{preview.restaurant_name}</h3>
-          <p className="text-xs text-brand-muted font-mono mt-0.5">
-            Confirmation ID: {preview.confirmation_id.slice(0, 12)}…
+          <p className="text-xs text-brand-muted mt-0.5">
+            Verified order summary • Ready for your confirmation
           </p>
         </div>
         <div className="text-right">

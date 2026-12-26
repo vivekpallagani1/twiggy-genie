@@ -91,15 +91,16 @@ export function FloatingGenieAssistant() {
     dragRef.current = null;
   };
 
-  const containerStyle: React.CSSProperties = pos
+  const containerClassPos = pos ? "" : "right-3 bottom-[76px] md:right-4 md:bottom-4";
+  const containerStyle: React.CSSProperties | undefined = pos
     ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto" }
-    : { right: 16, bottom: 16 };
+    : undefined;
 
   // Minimized golden lamp state
   if (!isOpen && !voiceEnabled) {
     return (
       <div
-        className="fixed z-40 flex flex-col items-end gap-2"
+        className={`fixed z-40 flex flex-col items-end gap-2 ${containerClassPos}`}
         style={containerStyle}
         data-testid="floating-genie-minimized"
       >
@@ -123,7 +124,7 @@ export function FloatingGenieAssistant() {
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      className="fixed z-40 flex flex-col items-end gap-1.5 cursor-grab active:cursor-grabbing select-none"
+      className={`fixed z-40 flex flex-col items-end gap-1.5 cursor-grab active:cursor-grabbing select-none ${containerClassPos}`}
       style={containerStyle}
       aria-label="Floating Genie Character"
       data-testid="floating-genie-character"

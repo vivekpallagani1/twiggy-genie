@@ -74,7 +74,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       opts?: { onColdStart?: () => void },
     ) => {
       const res = await api.register(payload, opts);
-      setUser(res.user);
+      // Registration must never create an authenticated browser session.
+      setAccessToken(null);
+      setUser(null);
       return res.user;
     },
     [],

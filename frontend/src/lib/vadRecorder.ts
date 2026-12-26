@@ -83,10 +83,10 @@ export class AdaptiveVadTracker {
     this.sampleRate = sampleRate > 0 ? sampleRate : 16000;
     this.callbacks = callbacks;
     this.preRollMaxSamples = Math.round(((opts?.preRollMs ?? 550) / 1000) * this.sampleRate);
-    this.minSpeechMs = opts?.minSpeechMs ?? 320;
+    this.minSpeechMs = opts?.minSpeechMs ?? 420;
     this.maxSpeechMs = opts?.maxSpeechMs ?? 14000;
-    this.silenceHangoverMs = opts?.silenceHangoverMs ?? 1300;
-    this.startConfirmMs = opts?.startConfirmMs ?? 130;
+    this.silenceHangoverMs = opts?.silenceHangoverMs ?? 1200;
+    this.startConfirmMs = opts?.startConfirmMs ?? 160;
   }
 
   public getNoiseFloor(): number {
@@ -134,8 +134,8 @@ export class AdaptiveVadTracker {
     const frameMs = (frame.length / this.sampleRate) * 1000;
 
     const startThreshold = this.bargeInMode
-      ? Math.max(0.036, this.noiseFloorRms * 3.8)
-      : Math.max(0.018, this.noiseFloorRms * 2.6);
+      ? Math.max(0.038, this.noiseFloorRms * 3.8)
+      : Math.max(0.022, this.noiseFloorRms * 2.8);
     const continueThreshold = this.bargeInMode
       ? Math.max(0.022, this.noiseFloorRms * 2.4)
       : Math.max(0.012, this.noiseFloorRms * 1.9);
@@ -184,7 +184,7 @@ export class AdaptiveVadTracker {
     }
 
     if (this.silenceMs >= hangoverMs || this.speechMs >= this.maxSpeechMs) {
-      const totalSpeechMs = this.speechMs - (this.silenceMs >= hangoverMs ? this.silenceMs * 0.6 : 0);
+      const totalSpeechMs = this.speechMs - (this.silenceMs >= hangoverMs ? this.silenceMs : 0);
       const chunks = this.activeChunks;
       const totalLen = this.activeSamples;
       this.resetBuffers();

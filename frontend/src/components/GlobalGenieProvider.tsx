@@ -17,6 +17,7 @@ import {
   getSpeechRecognitionConstructor,
   isSpeechSynthesisSupported,
   loadVoicePreferences,
+  parseIdleCommand,
   parseInterruptionCommand,
   parseWakeTranscript,
   sanitizeTextForSpeech,
@@ -158,6 +159,8 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
   const mutedRef = useRef(false);
   const voiceLangRef = useRef<VoiceLanguage>("en-IN");
   const lastProcessedTranscriptRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
+  const speechEndedAtRef = useRef<number>(0);
+  const lastSpokenReplyRef = useRef<string>("");
   const mouthTimerRef = useRef<number | null>(null);
   const speechFallbackTimerRef = useRef<number | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -472,6 +475,7 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       cancelSpeechPlayback();
       const gen = speechGenerationRef.current;
       isSpeakingRef.current = true;
+      lastSpokenReplyRef.current = clean;
 
       // Enable barge-in VAD while Genie speaks (never pauses VAD completely when continuous mode is active)
       if (continuousVadActiveRef.current && vadTrackerRef.current) {
@@ -507,6 +511,7 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
           speechFallbackTimerRef.current = null;
         }
         isSpeakingRef.current = false;
+        speechEndedAtRef.current = Date.now();
         setMouthOpen(false);
         vadTrackerRef.current?.setBargeInMode(false);
         pushDiagEvent(`speech:${reason}`, { speechPlaybackActive: false });
@@ -659,6 +664,67 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         return;
       }
 
+      const currentPath =
+        typeof window !== "undefined" ? window.location.pathname : pathname || "/";
+      const localNavImmediate = detectLocalNavigationAction(text, currentPath);
+      if (localNavImmediate) {
+        let resolvedAction = localNavImmediate;
+        if (localNavImmediate.target === "order_tracking") {
+          try {
+            const orders = await api.listOrders();
+            if (orders.length > 0) {
+              resolvedAction = {
+                ...localNavImmediate,
+                route: `/orders/${orders[0].id}`,
+              };
+            }
+          } catch {
+            // fall back to /orders
+          }
+        }
+        const alreadyThere =
+          resolvedAction.type === "navigate" &&
+          resolvedAction.target !== "back" &&
+          resolvedAction.target !== "forward" &&
+          resolvedAction.route === currentPath;
+        const navReply =
+          resolvedAction.type === "scroll"
+            ? "Scrolling the page."
+            : resolvedAction.target === "back"
+              ? "Going back to the previous page."
+              : alreadyThere
+                ? `You're already on the ${resolvedAction.target.replace("_", " ")} page.`
+                : `Opening ${resolvedAction.target.replace("_", " ")}.`;
+        const userMsg: ChatMessageOut = {
+          id: `local-u-${Date.now()}`,
+          role: "user",
+          content: text,
+          tool_calls: null,
+          tool_results: null,
+          metadata: null,
+          created_at: new Date().toISOString(),
+        };
+        const botMsg: ChatMessageOut = {
+          id: `local-a-${Date.now()}`,
+          role: "assistant",
+          content: navReply,
+          tool_calls: null,
+          tool_results: null,
+          metadata: null,
+          created_at: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, userMsg, botMsg]);
+        setLastReply(navReply);
+        showSpeechBubble(navReply);
+        executeValidatedAction(resolvedAction);
+        if (opts?.speakReply) {
+          speakText(navReply, { openFollowupAfter: opts.fromVoice });
+        } else {
+          setVoiceState(voiceEnabledRef.current ? "standby" : "disabled");
+        }
+        return;
+      }
+
       const tempUserMsg: ChatMessageOut = {
         id: `temp-${Date.now()}`,
         role: "user",
@@ -677,17 +743,23 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
 
       const controller = new AbortController();
       abortRef.current = controller;
+      const streamTimeoutId = window.setTimeout(() => controller.abort(), 30000);
 
       let replyAccum = "";
       let pendingNav: ValidatedUIAction | null = null;
 
       try {
         const sid = await ensureSessionId();
-        const restMatch = /^\/restaurants\/(R\d{3})/.exec(pathname || "");
+      const restMatch = /^\/restaurants\/(R\d{3})/.exec(pathname || "");
         const ordMatch = /^\/orders\/(ord_[a-zA-Z0-9_-]+)/.exec(pathname || "");
+        const dishMatch =
+          typeof window !== "undefined"
+            ? /[?&]dish=(D\d{4})/.exec(window.location.search)
+            : null;
         const appContext = {
           current_route: pathname || "/",
           ...(restMatch ? { restaurant_id: restMatch[1] } : {}),
+          ...(dishMatch ? { dish_id: dishMatch[1] } : {}),
           ...(ordMatch ? { order_id: ordMatch[1] } : {}),
         };
         await api.streamGenieMessage(
@@ -712,8 +784,17 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
                 pendingNav = validated;
                 executeValidatedAction(validated);
               }
-            } else if (ev.event === "confirmation_required") {
+            } else if (ev.event === "cart_updated" || ev.event === "order_placed") {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(
+                  new CustomEvent("twiggy:cart-updated", { detail: { type: ev.event, data: ev.data } }),
+                );
+              }
+            } else if (ev.event === "confirmation_required" || ev.event === "order_preview") {
               setAnimState("confirming");
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("twiggy:preview-updated", { detail: ev.data }));
+              }
             } else if (ev.event === "text_delta") {
               const d = String(ev.data.delta || "");
               replyAccum += d;
@@ -734,6 +815,18 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
               };
               setMessages((prev) => [...prev, botMsg]);
               setStreamingText("");
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(
+                  new CustomEvent("twiggy:genie-turn-complete", {
+                    detail: {
+                      source: "floating",
+                      sessionId: sid,
+                      reply: finalReply,
+                      messageId: botMsg.id,
+                    },
+                  }),
+                );
+              }
               if (!pendingNav) {
                 const localNav = detectLocalNavigationAction(text);
                 if (localNav) executeValidatedAction(localNav);
@@ -765,11 +858,12 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
           setVoiceState("error");
         }
       } finally {
+        window.clearTimeout(streamTimeoutId);
         setStreaming(false);
         abortRef.current = null;
       }
     },
-    [ensureSessionId, executeValidatedAction, openFollowupWindow, pushDiagEvent, showSpeechBubble, speakText, streaming, user],
+    [ensureSessionId, executeValidatedAction, openFollowupWindow, pathname, pushDiagEvent, showSpeechBubble, speakText, streaming, user],
   );
 
   sendCommandRef.current = sendCommand;
@@ -898,10 +992,48 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
               }
               return;
             }
+            const spokenNorm = lastSpokenReplyRef.current
+              .toLowerCase()
+              .replace(/[^a-z0-9\s]/g, " ")
+              .split(/\s+/)
+              .filter(Boolean);
+            const heardNorm = rawTranscript
+              .toLowerCase()
+              .replace(/[^a-z0-9\s]/g, " ")
+              .split(/\s+/)
+              .filter(Boolean);
+            if (
+              heardNorm.length >= 4 &&
+              spokenNorm.length >= 4 &&
+              Date.now() - speechEndedAtRef.current < 15000
+            ) {
+              const spokenSet = new Set(spokenNorm);
+              const overlap = heardNorm.filter((w) => spokenSet.has(w)).length;
+              if (overlap / heardNorm.length >= 0.65) {
+                pushDiagEvent("vad:echo-suppressed");
+                openFollowupWindow();
+                return;
+              }
+            }
 
             const interrupt = parseInterruptionCommand(rawTranscript);
             if (interrupt.isStopListening) {
               disableHeyGenie();
+              return;
+            }
+            if (parseIdleCommand(rawTranscript)) {
+              cancelSpeechPlayback();
+              abortRef.current?.abort();
+              if (followupTimerRef.current !== null) {
+                window.clearTimeout(followupTimerRef.current);
+                followupTimerRef.current = null;
+              }
+              vadTrackerRef.current?.pause();
+              setVoiceEnabled(false);
+              voiceEnabledRef.current = false;
+              setVoiceState("standby");
+              setAnimState("idle");
+              showSpeechBubble("I'm here in standby whenever you need me!", 4000);
               return;
             }
             if (interrupt.isCancelRequest) {
@@ -941,11 +1073,18 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
             });
             await sendCommandRef.current(cmd, { speakReply: true, fromVoice: true });
           } catch (err) {
-            const msg = err instanceof ApiClientError ? err.message : "Audio transcription failed.";
+            const isQuota =
+              err instanceof ApiClientError && (err.status === 429 || err.code === "PROVIDER_RATE_LIMITED");
+            const msg = isQuota
+              ? "Voice transcription is temporarily unavailable due to AI quota limits. Please type your command or use Chrome/Edge speech recognition."
+              : err instanceof ApiClientError
+                ? err.message
+                : "Audio transcription failed.";
             setError(msg);
-            setVoiceState("error");
-            setAnimState("error");
-            openFollowupWindow();
+            showSpeechBubble(msg, 4500);
+            setVoiceState(isQuota ? (voiceEnabledRef.current ? "standby" : "disabled") : "error");
+            setAnimState(isQuota ? "idle" : "error");
+            if (!isQuota) openFollowupWindow();
           } finally {
             submittingVoiceRef.current = false;
           }
@@ -1073,6 +1212,32 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         }
 
         const now = Date.now();
+        if (now - speechEndedAtRef.current < 900) {
+          pushDiagEvent("voice:post-speech-tail-ignored");
+          return;
+        }
+        const spokenNorm = lastSpokenReplyRef.current
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter(Boolean);
+        const heardNorm = finalized
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter(Boolean);
+        if (
+          heardNorm.length >= 3 &&
+          spokenNorm.length >= 3 &&
+          now - speechEndedAtRef.current < 15000
+        ) {
+          const spokenSet = new Set(spokenNorm);
+          const overlap = heardNorm.filter((w) => spokenSet.has(w)).length;
+          if (overlap / heardNorm.length >= 0.6) {
+            pushDiagEvent("voice:echo-suppressed");
+            return;
+          }
+        }
         if (
           lastProcessedTranscriptRef.current.text === finalized.toLowerCase() &&
           now - lastProcessedTranscriptRef.current.at < 1500
@@ -1241,10 +1406,17 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
           setAnimState(voiceEnabledRef.current ? "standby" : "idle");
         }
       } catch (err) {
-        const msg = err instanceof ApiClientError ? err.message : "Audio transcription failed.";
+        const isQuota =
+          err instanceof ApiClientError && (err.status === 429 || err.code === "PROVIDER_RATE_LIMITED");
+        const msg = isQuota
+          ? "Voice transcription is temporarily unavailable due to AI quota limits. Please type your command or use Chrome/Edge speech recognition."
+          : err instanceof ApiClientError
+            ? err.message
+            : "Audio transcription failed.";
         setError(msg);
-        setVoiceState("error");
-        setAnimState("error");
+        showSpeechBubble(msg, 4500);
+        setVoiceState(isQuota ? (voiceEnabledRef.current ? "standby" : "disabled") : "error");
+        setAnimState(isQuota ? "idle" : "error");
       }
     };
 
@@ -1294,6 +1466,19 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
         safeRestartRecognition(300);
       }
     };
+    const onPageTurnComplete = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        source?: string;
+        sessionId?: string;
+        reply?: string;
+        turnAt?: number;
+      }>).detail;
+      if (!detail || detail.source === "floating") return;
+      if (detail.turnAt && detail.turnAt < lastProcessedTranscriptRef.current.at) return;
+      if (detail.sessionId) setActiveSessionId(detail.sessionId);
+      if (detail.reply) setLastReply(detail.reply);
+    };
+    window.addEventListener("twiggy:genie-turn-complete", onPageTurnComplete);
     document.addEventListener("visibilitychange", handleVisibility);
 
     if (typeof navigator !== "undefined" && navigator.permissions?.query) {
@@ -1321,6 +1506,7 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
     }
 
     return () => {
+      window.removeEventListener("twiggy:genie-turn-complete", onPageTurnComplete);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (isSpeechSynthesisSupported()) {
         window.speechSynthesis.removeEventListener?.("voiceschanged", handleVoicesChanged);
@@ -1328,12 +1514,17 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
     };
   }, [safeRestartRecognition, startHandsFreeController]);
 
-  // Reset private assistant state & stop listening on logout / user switch
+  // Automatically initialize Genie & restore session context after login
   const prevUserIdRef = useRef<string | null>(null);
   useEffect(() => {
     const curId = user?.id ?? null;
-    if (prevUserIdRef.current !== null && prevUserIdRef.current !== curId) {
+    if (curId && prevUserIdRef.current !== curId) {
+      setIsOpen(true);
+      setAnimState((cur) => (cur === "disabled" ? "standby" : cur));
+      void ensureSessionId().catch(() => {});
+    } else if (prevUserIdRef.current !== null && prevUserIdRef.current !== curId) {
       disableHeyGenie();
+      setIsOpen(false);
       setActiveSessionId(null);
       setMessages([]);
       setToolTrace([]);
@@ -1343,7 +1534,7 @@ export function GlobalGenieProvider({ children }: { children: React.ReactNode })
       setTranscriptDraft("");
     }
     prevUserIdRef.current = curId;
-  }, [disableHeyGenie, user?.id]);
+  }, [disableHeyGenie, ensureSessionId, user?.id]);
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort();

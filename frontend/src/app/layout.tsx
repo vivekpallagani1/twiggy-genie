@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { FloatingGenieAssistant } from "@/components/FloatingGenieAssistant";
 import { GlobalGenieProvider } from "@/components/GlobalGenieProvider";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
@@ -18,7 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <GlobalGenieProvider>
             <Navbar />
-            <main>{children}</main>
+            <main className="pb-20 md:pb-0">{children}</main>
+            <MobileBottomNav />
             <FloatingGenieAssistant />
           </GlobalGenieProvider>
         </AuthProvider>

@@ -1,17 +1,34 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { GrandRevealCloche, type ClocheState } from "@/components/GrandRevealCloche";
-import { AlertBanner, Button, Card, Input } from "@/components/ui";
-import { ApiClientError } from "@/lib/api";
+import { AlertBanner, Button, Card, Input, Spinner } from "@/components/ui";
+import { ApiClientError, api } from "@/lib/api";
 
 export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center p-8">
+          <Spinner label="Loading login..." />
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
+  );
+}
+
+function LoginPageContent() {
   const { login } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const justRegistered = searchParams.get("registered") === "1";
+  const nextPath = searchParams.get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,8 +53,17 @@ export default function LoginPage() {
       });
       setColdStartNotice(null);
       setClocheState("revealed");
+      let dest = nextPath && nextPath.startsWith("/") ? nextPath : "/genie";
+      try {
+        const addrs = await api.listAddresses();
+        if (addrs.length === 0) {
+          dest = "/profile?setupAddress=1";
+        }
+      } catch {
+        // fallback to default dest
+      }
       setTimeout(() => {
-        router.push("/genie");
+        router.push(dest);
       }, 550);
     } catch (err) {
       setColdStartNotice(null);
@@ -65,6 +91,12 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {justRegistered && !error && (
+          <AlertBanner
+            tone="success"
+            message="Your account has been created successfully. Please log in to continue."
+          />
+        )}
         {coldStartNotice && <AlertBanner tone="info" message={coldStartNotice} />}
         {error && <AlertBanner tone="error" message={error} />}
 

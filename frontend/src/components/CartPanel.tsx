@@ -19,6 +19,22 @@ interface CartPanelProps {
   onPreviewOrder?: () => Promise<void>;
 }
 
+function formatConstraintLabel(key: string, value: unknown): string {
+  if (key === "max_total_paise") {
+    const rupees = Math.round(Number(value) / 100);
+    return `Budget: ₹${Number.isFinite(rupees) ? rupees : String(value)}`;
+  }
+  if (key === "max_eta_minutes") return `Delivery ≤ ${value} min`;
+  if (key === "min_spice_level") return `Spice ≥ ${value}/5`;
+  if (key === "max_spice_level") return `Spice ≤ ${value}/5`;
+  if (key === "requested_diet") return `Diet: ${String(value)}`;
+  if (key === "additional_allergens") {
+    const list = Array.isArray(value) ? value.join(", ") : String(value);
+    return `Exclude: ${list}`;
+  }
+  return `${key.replace(/_/g, " ")}: ${String(value)}`;
+}
+
 export function CartPanel({
   cart,
   loading = false,
@@ -81,7 +97,7 @@ export function CartPanel({
                 <div className="flex flex-wrap gap-1.5">
                   {constraintEntries.map(([k, v]) => (
                     <Badge key={k} tone="orange">
-                      {k}: {String(v)}
+                      {formatConstraintLabel(k, v)}
                     </Badge>
                   ))}
                 </div>

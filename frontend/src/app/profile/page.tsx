@@ -1,12 +1,23 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { MapPin, Navigation, Plus, ShieldCheck, Sparkles, Star, Trash2, Edit2, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertBanner, Badge, Button, Card, Input, Spinner } from "@/components/ui";
 import { ApiClientError, api } from "@/lib/api";
 import { ALLERGEN_LABELS, CITY_CENTROIDS, DIET_OPTIONS, formatRupeesFromPaise } from "@/lib/format";
+import { SERVICE_LOCALITIES, type ServiceLocality } from "@/lib/localities";
+
+const LocationMapPicker = dynamic(() => import("@/components/LocationMapPicker"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-56 rounded-2xl border border-brand-border bg-orange-50/40 flex items-center justify-center text-xs text-brand-muted">
+      Loading interactive map...
+    </div>
+  ),
+});
 import {
   CANONICAL_ALLERGENS,
   SUPPORTED_CITIES,
@@ -41,13 +52,23 @@ export default function ProfilePage() {
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [addrLabel, setAddrLabel] = useState("Home");
+  const [addrHouse, setAddrHouse] = useState("");
+  const [addrBuilding, setAddrBuilding] = useState("");
   const [addrLine, setAddrLine] = useState("");
+  const [addrLocality, setAddrLocality] = useState("");
+  const [addrPinCode, setAddrPinCode] = useState("");
+  const [addrState, setAddrState] = useState("Karnataka");
+  const [addrLandmark, setAddrLandmark] = useState("");
+  const [localitySearch, setLocalitySearch] = useState("");
   const [addrCity, setAddrCity] = useState<string>("Bengaluru");
-  const [addrLat, setAddrLat] = useState<string>(String(CITY_CENTROIDS.Bengaluru.lat));
-  const [addrLng, setAddrLng] = useState<string>(String(CITY_CENTROIDS.Bengaluru.lng));
+  const [addrLat, setAddrLat] = useState<string>("");
+  const [addrLng, setAddrLng] = useState<string>("");
   const [addrDefault, setAddrDefault] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
+  const [geoAccuracyMeters, setGeoAccuracyMeters] = useState<number | null>(null);
+  const [pinConfirmed, setPinConfirmed] = useState(false);
+  const [reverseGeocoding, setReverseGeocoding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -83,6 +104,14 @@ export default function ProfilePage() {
       void loadData();
     }
   }, [authLoading, user, router, loadData]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.search.includes("setupAddress=1") && !loading) {
+      setShowAddressForm(true);
+      setAddrDefault(addresses.length === 0);
+      setGeoMessage("Select a locality or enter your delivery address to continue.");
+    }
+  }, [loading, addresses.length]);
 
   function toggleAllergen(item: string) {
     setAllergens((prev) =>
@@ -122,24 +151,46 @@ export default function ProfilePage() {
     }
   }
 
+  function applyLocality(loc: ServiceLocality) {
+    setAddrCity(loc.city);
+    setAddrLocality(loc.locality);
+    setAddrState(loc.state);
+    setAddrPinCode(loc.pinCode);
+    setAddrLat(loc.lat.toFixed(6));
+    setAddrLng(loc.lng.toFixed(6));
+    setGeoMessage(`Selected ${loc.locality}, ${loc.city} (${loc.pinCode}) at (${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}).`);
+  }
+
   function openNewAddress() {
     const c = city || "Bengaluru";
-    const centroid = CITY_CENTROIDS[c] ?? CITY_CENTROIDS.Bengaluru;
     setEditingAddressId(null);
     setAddrLabel("Home");
+    setAddrHouse("");
+    setAddrBuilding("");
     setAddrLine("");
+    setAddrLocality("");
+    setAddrPinCode("");
+    setAddrState("");
+    setAddrLandmark("");
+    setLocalitySearch("");
     setAddrCity(c);
-    setAddrLat(String(centroid.lat));
-    setAddrLng(String(centroid.lng));
+    setAddrLat("");
+    setAddrLng("");
     setAddrDefault(addresses.length === 0);
-    setGeoMessage("Initialized with approximate city-center coordinates.");
+    setGeoMessage("Choose a locality from the list or use your current location to set exact coordinates.");
     setShowAddressForm(true);
   }
 
   function openEditAddress(addr: AddressResponse) {
     setEditingAddressId(addr.id);
-    setAddrLabel(addr.label ?? "");
+    setAddrLabel(addr.label ?? "Home");
+    setAddrHouse("");
+    setAddrBuilding("");
     setAddrLine(addr.address_line);
+    setAddrLocality("");
+    setAddrPinCode("");
+    setAddrState("");
+    setAddrLandmark("");
     setAddrCity(addr.city);
     setAddrLat(String(addr.lat));
     setAddrLng(String(addr.lng));
@@ -148,37 +199,123 @@ export default function ProfilePage() {
     setShowAddressForm(true);
   }
 
-  function applyCityCentroid(selectedCity: string) {
+  function handleCityChange(selectedCity: string) {
     setAddrCity(selectedCity);
-    const centroid = CITY_CENTROIDS[selectedCity];
-    if (centroid) {
-      setAddrLat(String(centroid.lat));
-      setAddrLng(String(centroid.lng));
-      setGeoMessage(
-        `Using ${selectedCity} city-center coordinates (${centroid.lat}, ${centroid.lng}). Simulated ETAs will be approximate.`,
-      );
-    }
+    setAddrLocality("");
+    setAddrPinCode("");
+    setAddrLat("");
+    setAddrLng("");
+    setGeoMessage(`Select a locality in ${selectedCity} to confirm coordinates.`);
   }
 
   function handleUseGeolocation() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGeoMessage("Browser geolocation is unavailable; using city-center fallback.");
+      setGeoMessage("Browser geolocation is unavailable. Please select a locality or drop a pin on the map manually.");
       return;
     }
-    setGeoMessage("Requesting location permission...");
+    setGeoMessage("Acquiring fresh high-accuracy location...");
+    setPinConfirmed(false);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setAddrLat(pos.coords.latitude.toFixed(6));
-        setAddrLng(pos.coords.longitude.toFixed(6));
-        setGeoMessage("Captured browser coordinates.");
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const acc = Math.round(pos.coords.accuracy || 0);
+        setAddrLat(lat.toFixed(6));
+        setAddrLng(lng.toFixed(6));
+        setGeoAccuracyMeters(acc);
+        if (acc > 500) {
+          setGeoMessage(
+            `Approximate location detected (${lat.toFixed(4)}, ${lng.toFixed(4)}, ±${acc} m). Desktop Wi-Fi/IP location may be imprecise — drag the map pin or click the map to set your exact delivery spot, then click Confirm Pin Location.`,
+          );
+        } else {
+          setGeoMessage(
+            `Location detected (${lat.toFixed(5)}, ${lng.toFixed(5)}, ±${acc} m). Verify the pin on the map and click Confirm Pin Location.`,
+          );
+        }
       },
-      () => {
-        setGeoMessage(
-          "Location permission denied or unavailable. City-center fallback coordinates remain active.",
-        );
+      (geoErr) => {
+        if (geoErr.code === 1) {
+          setGeoMessage(
+            "Location permission was denied. Please allow location access in your browser or pick a locality/map pin manually.",
+          );
+        } else if (geoErr.code === 3) {
+          setGeoMessage(
+            "Location request timed out. Please try again or pick your delivery spot on the map manually.",
+          );
+        } else {
+          setGeoMessage(
+            "Your device position is currently unavailable. Please select a locality or drop a pin on the map manually.",
+          );
+        }
       },
-      { timeout: 8000 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
+  }
+
+  async function handleConfirmMapPin() {
+    const latNum = Number(addrLat);
+    const lngNum = Number(addrLng);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+      setGeoMessage("Select a valid point on the map first.");
+      return;
+    }
+    setPinConfirmed(true);
+    setReverseGeocoding(true);
+    try {
+      const controller = new AbortController();
+      const t = window.setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(latNum)}&lon=${encodeURIComponent(lngNum)}`,
+        {
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        },
+      );
+      window.clearTimeout(t);
+      if (res.ok) {
+        const data = (await res.json()) as {
+          address?: {
+            suburb?: string;
+            neighbourhood?: string;
+            city_district?: string;
+            city?: string;
+            town?: string;
+            state?: string;
+            postcode?: string;
+            road?: string;
+          };
+        };
+        const a = data.address || {};
+        const detectedLocality = a.suburb || a.neighbourhood || a.city_district || "";
+        const detectedCityRaw = (a.city || a.town || "").trim();
+        const matchedCity = SUPPORTED_CITIES.find(
+          (c) =>
+            detectedCityRaw.toLowerCase() === c.toLowerCase() ||
+            (c === "Bengaluru" && detectedCityRaw.toLowerCase() === "bangalore"),
+        );
+        if (detectedLocality && !addrLocality.trim()) setAddrLocality(detectedLocality);
+        if (a.state && !addrState.trim()) setAddrState(a.state);
+        if (a.postcode && !addrPinCode.trim()) setAddrPinCode(a.postcode);
+        if (a.road && !addrLine.trim()) setAddrLine(a.road);
+        if (matchedCity) {
+          setGeoMessage(
+            `Pin confirmed at ${latNum.toFixed(5)}, ${lngNum.toFixed(5)} (${matchedCity}). Complete any remaining address fields below.`,
+          );
+        } else if (detectedCityRaw) {
+          setGeoMessage(
+            `Pin confirmed at ${latNum.toFixed(5)}, ${lngNum.toFixed(5)} (outside our 6 supported delivery cities: ${detectedCityRaw}). Please select a supported delivery city if ordering there.`,
+          );
+        } else {
+          setGeoMessage(`Pin confirmed at ${latNum.toFixed(5)}, ${lngNum.toFixed(5)}.`);
+        }
+      } else {
+        setGeoMessage(`Pin confirmed at ${latNum.toFixed(5)}, ${lngNum.toFixed(5)}.`);
+      }
+    } catch {
+      setGeoMessage(`Pin confirmed at ${latNum.toFixed(5)}, ${lngNum.toFixed(5)}.`);
+    } finally {
+      setReverseGeocoding(false);
+    }
   }
 
   async function handleSaveAddress(e: React.FormEvent) {
@@ -188,8 +325,24 @@ export default function ProfilePage() {
     setSuccess(null);
     const latNum = Number(addrLat);
     const lngNum = Number(addrLng);
-    if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
-      setError("Latitude and longitude must be valid numbers.");
+    if (!addrLat.trim() || !addrLng.trim() || !Number.isFinite(latNum) || !Number.isFinite(lngNum)) {
+      setError("Please select a locality or detect your location so valid coordinates are confirmed.");
+      setSavingAddress(false);
+      return;
+    }
+    const composedLine = [
+      addrHouse.trim(),
+      addrBuilding.trim(),
+      addrLine.trim(),
+      addrLocality.trim(),
+      addrLandmark.trim() ? `Near ${addrLandmark.trim()}` : "",
+      addrState.trim(),
+      addrPinCode.trim(),
+    ]
+      .filter(Boolean)
+      .join(", ");
+    if (composedLine.length < 3) {
+      setError("Please enter your street / locality details.");
       setSavingAddress(false);
       return;
     }
@@ -197,7 +350,7 @@ export default function ProfilePage() {
       if (editingAddressId) {
         await api.updateAddress(editingAddressId, {
           label: addrLabel.trim() || null,
-          address_line: addrLine.trim(),
+          address_line: composedLine,
           city: addrCity,
           lat: latNum,
           lng: lngNum,
@@ -207,7 +360,7 @@ export default function ProfilePage() {
       } else {
         await api.createAddress({
           label: addrLabel.trim() || null,
-          address_line: addrLine.trim(),
+          address_line: composedLine,
           city: addrCity,
           lat: latNum,
           lng: lngNum,
@@ -217,6 +370,7 @@ export default function ProfilePage() {
       }
       setShowAddressForm(false);
       await loadData();
+      await refreshUser();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not save address.");
     } finally {
@@ -231,6 +385,7 @@ export default function ProfilePage() {
       await api.updateAddress(id, { is_default: true });
       setSuccess("Default delivery address updated.");
       await loadData();
+      await refreshUser();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not set default address.");
     }
@@ -435,23 +590,23 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="addr-label" className="block text-xs font-medium mb-1">
-                      Label
+                      Label (Home / Work / Other)
                     </label>
                     <Input
                       id="addr-label"
                       value={addrLabel}
                       onChange={(e) => setAddrLabel(e.target.value)}
-                      placeholder="Home / Work"
+                      placeholder="Home / Work / Other"
                     />
                   </div>
                   <div>
                     <label htmlFor="addr-city" className="block text-xs font-medium mb-1">
-                      City
+                      City (6 supported cities)
                     </label>
                     <select
                       id="addr-city"
                       value={addrCity}
-                      onChange={(e) => applyCityCentroid(e.target.value)}
+                      onChange={(e) => handleCityChange(e.target.value)}
                       className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-sm min-h-[42px]"
                     >
                       {SUPPORTED_CITIES.map((c) => (
@@ -460,6 +615,113 @@ export default function ProfilePage() {
                         </option>
                       ))}
                     </select>
+                  </div>
+                </div>
+
+                {/* Searchable Verified Locality Picker */}
+                <div className="space-y-2 rounded-xl border border-orange-200 bg-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-brand-ink">
+                      Select Verified Locality in {addrCity}
+                    </span>
+                    <Button type="button" size="sm" variant="outline" onClick={handleUseGeolocation}>
+                      <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                      Use Current Location
+                    </Button>
+                  </div>
+                  <Input
+                    aria-label="Search locality or PIN code"
+                    value={localitySearch}
+                    onChange={(e) => setLocalitySearch(e.target.value)}
+                    placeholder={`Search ${addrCity} locality or PIN code...`}
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {SERVICE_LOCALITIES.filter(
+                      (l) =>
+                        l.city === addrCity &&
+                        (!localitySearch.trim() ||
+                          l.locality.toLowerCase().includes(localitySearch.toLowerCase()) ||
+                          l.pinCode.includes(localitySearch.trim())),
+                    ).map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => {
+                          applyLocality(loc);
+                          setGeoAccuracyMeters(null);
+                          setPinConfirmed(true);
+                        }}
+                        className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          addrLocality === loc.locality
+                            ? "border-brand-orange-dark bg-brand-orange-soft text-brand-orange-dark"
+                            : "border-brand-border bg-slate-50 text-brand-ink hover:bg-orange-50"
+                        }`}
+                      >
+                        {loc.locality} ({loc.pinCode})
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Interactive Map Pin Selector */}
+                  <div className="pt-2 space-y-2">
+                    <LocationMapPicker
+                      lat={Number.isFinite(Number(addrLat)) && addrLat.trim() ? Number(addrLat) : (CITY_CENTROIDS[addrCity]?.lat ?? 12.9716)}
+                      lng={Number.isFinite(Number(addrLng)) && addrLng.trim() ? Number(addrLng) : (CITY_CENTROIDS[addrCity]?.lng ?? 77.5946)}
+                      accuracyMeters={geoAccuracyMeters}
+                      onSelectCoordinates={(nextLat, nextLng) => {
+                        setAddrLat(nextLat.toFixed(6));
+                        setAddrLng(nextLng.toFixed(6));
+                        setPinConfirmed(false);
+                        setGeoMessage(
+                          `Pin moved to ${nextLat.toFixed(5)}, ${nextLng.toFixed(5)}. Click Confirm Pin Location to lock this spot.`,
+                        );
+                      }}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-brand-muted">
+                        Coordinates: {addrLat || "—"}, {addrLng || "—"}
+                        {geoAccuracyMeters ? ` (±${geoAccuracyMeters} m)` : ""}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={pinConfirmed ? "secondary" : "primary"}
+                        onClick={() => void handleConfirmMapPin()}
+                        disabled={reverseGeocoding}
+                      >
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        {reverseGeocoding
+                          ? "Resolving..."
+                          : pinConfirmed
+                            ? "Pin Confirmed"
+                            : "Confirm Pin Location"}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="addr-house" className="block text-xs font-medium mb-1">
+                      House / Flat No.
+                    </label>
+                    <Input
+                      id="addr-house"
+                      value={addrHouse}
+                      onChange={(e) => setAddrHouse(e.target.value)}
+                      placeholder="e.g. Flat 302"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="addr-building" className="block text-xs font-medium mb-1">
+                      Building / Apartment
+                    </label>
+                    <Input
+                      id="addr-building"
+                      value={addrBuilding}
+                      onChange={(e) => setAddrBuilding(e.target.value)}
+                      placeholder="e.g. Palm Grove"
+                    />
                   </div>
                 </div>
 
@@ -472,7 +734,55 @@ export default function ProfilePage() {
                     required
                     value={addrLine}
                     onChange={(e) => setAddrLine(e.target.value)}
-                    placeholder="e.g. 12 Indiranagar 100ft Rd"
+                    placeholder="e.g. 100 Feet Road"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label htmlFor="addr-locality" className="block text-xs font-medium mb-1">
+                      Locality
+                    </label>
+                    <Input
+                      id="addr-locality"
+                      value={addrLocality}
+                      onChange={(e) => setAddrLocality(e.target.value)}
+                      placeholder="e.g. Indiranagar"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="addr-state" className="block text-xs font-medium mb-1">
+                      State
+                    </label>
+                    <Input
+                      id="addr-state"
+                      value={addrState}
+                      onChange={(e) => setAddrState(e.target.value)}
+                      placeholder="Karnataka"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="addr-pin" className="block text-xs font-medium mb-1">
+                      PIN Code
+                    </label>
+                    <Input
+                      id="addr-pin"
+                      value={addrPinCode}
+                      onChange={(e) => setAddrPinCode(e.target.value)}
+                      placeholder="560038"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="addr-landmark" className="block text-xs font-medium mb-1">
+                    Landmark (optional)
+                  </label>
+                  <Input
+                    id="addr-landmark"
+                    value={addrLandmark}
+                    onChange={(e) => setAddrLandmark(e.target.value)}
+                    placeholder="Near Metro Station"
                   />
                 </div>
 
@@ -486,6 +796,7 @@ export default function ProfilePage() {
                       required
                       value={addrLat}
                       onChange={(e) => setAddrLat(e.target.value)}
+                      placeholder="12.978400"
                     />
                   </div>
                   <div>
@@ -497,23 +808,9 @@ export default function ProfilePage() {
                       required
                       value={addrLng}
                       onChange={(e) => setAddrLng(e.target.value)}
+                      placeholder="77.640800"
                     />
                   </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => applyCityCentroid(addrCity)}
-                  >
-                    Use City Center Fallback
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={handleUseGeolocation}>
-                    <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
-                    Use Browser Location
-                  </Button>
                 </div>
 
                 {geoMessage && <p className="text-xs text-brand-muted">{geoMessage}</p>}

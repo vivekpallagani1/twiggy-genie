@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock, Flame, Plus, Minus, ShoppingBag, Star } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { FoodImage } from "@/components/FoodImage";
@@ -36,9 +36,25 @@ function isDishCompatibleWithUser(
 }
 
 export default function RestaurantMenuPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+          <Spinner label="Loading menu..." />
+        </div>
+      }
+    >
+      <RestaurantMenuPageContent />
+    </Suspense>
+  );
+}
+
+function RestaurantMenuPageContent() {
   const params = useParams<{ id: string }>();
   const restaurantId = params.id;
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const highlightedDishId = searchParams.get("dish");
   const { user } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantOut | null>(null);
@@ -69,6 +85,14 @@ export default function RestaurantMenuPage() {
   useEffect(() => {
     void loadMenu();
   }, [loadMenu]);
+
+  useEffect(() => {
+    if (!highlightedDishId || loading || dishes.length === 0) return;
+    const el = document.getElementById(`dish-${highlightedDishId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightedDishId, loading, dishes.length]);
 
   function getQty(dishId: string): number {
     return quantities[dishId] ?? 1;
@@ -252,11 +276,17 @@ export default function RestaurantMenuPage() {
               );
               const disabled = !restaurant.is_open || !compat.ok || addingId === dish.id;
               const dishImg = resolveDishImage(dish.name, dish.veg_type);
+              const isHighlighted = highlightedDishId === dish.id;
               return (
                 <Card
                   key={dish.id}
+                  id={`dish-${dish.id}`}
                   className={`group p-5 flex flex-col justify-between gap-4 card-interactive ${
-                    !compat.ok ? "bg-slate-50 border-slate-200 opacity-90" : ""
+                    isHighlighted
+                      ? "ring-2 ring-brand-orange-dark bg-orange-50/50 shadow-lg"
+                      : !compat.ok
+                        ? "bg-slate-50 border-slate-200 opacity-90"
+                        : ""
                   }`}
                 >
                   <div className="flex items-start gap-4">
@@ -270,9 +300,12 @@ export default function RestaurantMenuPage() {
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h2 className="font-bold text-[20px] text-brand-ink leading-snug">
-                            {dish.name}
-                          </h2>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="font-bold text-[20px] text-brand-ink leading-snug">
+                              {dish.name}
+                            </h2>
+                            {isHighlighted && <Badge tone="orange">Genie&apos;s Pick</Badge>}
+                          </div>
                           <p className="text-xs text-brand-muted mt-0.5">
                             Prep ~{dish.prep_minutes} min • ★ {dish.rating.toFixed(1)}
                           </p>

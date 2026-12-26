@@ -56,11 +56,14 @@ export function resolveDishImage(
 
   if (entry && entry.asset && ASSETS[entry.asset]) {
     const asset = ASSETS[entry.asset];
-    // Dietary-compatible check: never return a non-veg asset for a veg/egg dish
-    if (veg !== "nonveg" && !asset.diets.includes("veg")) {
+    // Dietary-compatible check: never return a non-veg asset for veg, or non-egg meat asset for egg
+    const incompatible =
+      (veg === "veg" && !asset.diets.includes("veg")) ||
+      (veg === "egg" && !asset.diets.includes("egg") && !asset.diets.includes("veg"));
+    if (incompatible) {
       return {
         src: null,
-        alt: `Illustrative vegetarian placeholder for ${dishName || "dish"}`,
+        alt: `Illustrative dietary-safe placeholder for ${dishName || "dish"}`,
         tier: "placeholder",
         isPlaceholder: true,
       };
@@ -73,10 +76,10 @@ export function resolveDishImage(
     };
   }
 
-  if (veg === "veg" && norm.includes("palak paneer")) {
+  if (veg === "veg" && norm.includes("palak paneer") && ASSETS["palak-paneer"]) {
     return { ...ASSETS["palak-paneer"], tier: "exact", isPlaceholder: false };
   }
-  if (veg === "veg" && norm.includes("paneer tikka") && !norm.includes("salad")) {
+  if (veg === "veg" && norm.includes("paneer tikka") && !norm.includes("salad") && ASSETS["paneer-tikka"]) {
     return { ...ASSETS["paneer-tikka"], tier: "exact", isPlaceholder: false };
   }
 

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, Sparkles, Store, Package, UserCircle, X } from "lucide-react";
+import { LogOut, MapPin, Menu, Sparkles, Store, Package, UserCircle, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { Button, cn } from "@/components/ui";
 
@@ -69,8 +69,16 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-2.5">
           {!loading && user ? (
             <>
+              <Link
+                href="/profile#addresses"
+                className="inline-flex items-center gap-1 rounded-full border border-brand-border bg-orange-50/70 px-2.5 py-1 text-xs font-medium text-brand-ink hover:bg-orange-100"
+                title="Change delivery location"
+              >
+                <MapPin className="h-3.5 w-3.5 text-brand-orange-dark" aria-hidden="true" />
+                <span>{user.city || "Select Address"}</span>
+              </Link>
               <span
-                className="text-sm font-medium text-brand-muted max-w-[160px] truncate"
+                className="text-sm font-medium text-brand-muted max-w-[140px] truncate"
                 title={user.email}
               >
                 {user.full_name || user.email}

@@ -233,17 +233,14 @@ export const api = {
       default_budget_rupees?: number | null;
     },
     opts?: { onColdStart?: () => void },
-  ): Promise<AuthTokenResponse> => {
-    const data = await apiFetch<AuthTokenResponse>("/api/auth/register", {
+  ): Promise<{ message: string; user: AuthUserSummary }> => {
+    return apiFetch<{ message: string; user: AuthUserSummary }>("/api/auth/register", {
       method: "POST",
       skipAuth: true,
       retryOnColdStart: true,
       onColdStart: opts?.onColdStart,
-      headers: { "X-Refresh-Mode": "cookie" },
       body: JSON.stringify(payload),
     });
-    inMemoryAccessToken = data.access_token;
-    return data;
   },
 
   login: async (

@@ -11,10 +11,10 @@ interface GenieCharacterProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<GenieCharacterProps["size"]>, string> = {
-  sm: "w-16 h-16",
-  md: "w-28 h-28",
-  floating: "w-28 h-28 sm:w-48 sm:h-48",
-  expanded: "w-[184px] h-[184px] sm:w-[252px] sm:h-[252px]",
+  sm: "w-14 h-14 sm:w-16 sm:h-16",
+  md: "w-24 h-24 sm:w-28 sm:h-28",
+  floating: "w-20 h-20 sm:w-44 sm:h-44",
+  expanded: "w-[168px] h-[168px] sm:w-[244px] sm:h-[244px]",
 };
 
 /**

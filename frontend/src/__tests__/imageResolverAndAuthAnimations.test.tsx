@@ -14,32 +14,32 @@ describe("5-tier image resolver and dietary safety", () => {
     expect(r1a.tier).toBe("restaurant");
 
     const uniqueUsed = new Set(Object.values(manifest.restaurant_covers).filter(Boolean));
-    expect(uniqueUsed.size).toBeGreaterThanOrEqual(8);
+    expect(uniqueUsed.size).toBe(120);
   });
 
   it("maps distinct dishes to accurate dish-specific photographs", () => {
-    const palak = resolveDishImage("Palak Paneer", "veg");
+    const masalaDosa = resolveDishImage("Masala Dosa", "veg");
     const aloo = resolveDishImage("Aloo Paratha", "veg");
     const pbm = resolveDishImage("Paneer Butter Masala", "veg");
     const chickenBiryani = resolveDishImage("Hyderabadi Chicken Biryani", "nonveg");
     const vegBiryani = resolveDishImage("Veg Dum Biryani", "veg");
 
-    expect(palak.src).toBe("/images/food/palak-paneer.jpg");
-    expect(aloo.src).toBe("/images/food/aloo-paratha.jpg");
-    expect(pbm.src).toBe("/images/food/north-indian.jpg");
-    expect(chickenBiryani.src).toBe("/images/food/chicken-biryani.jpg");
-    expect(vegBiryani.src).toBe("/images/food/biryani.jpg");
-    expect(new Set([palak.src, aloo.src, pbm.src]).size).toBe(3);
+    expect(masalaDosa.src).toBe("/images/food/dishes/masala-dosa.webp?v=2");
+    expect(aloo.src).toBe("/images/food/aloo-paratha.jpg?v=2");
+    expect(pbm.src).toBe("/images/food/dishes/paneer-butter-masala.webp?v=2");
+    expect(chickenBiryani.src).toBe("/images/food/chicken-biryani.jpg?v=2");
+    expect(vegBiryani.src).toBe("/images/food/dishes/veg-dum-biryani.webp?v=2");
+    expect(new Set([masalaDosa.src, aloo.src, pbm.src, chickenBiryani.src, vegBiryani.src]).size).toBe(5);
   });
 
   it("uses neutral placeholder for unmapped or diet-incompatible dishes", () => {
     const eggBiryani = resolveDishImage("Egg Biryani", "egg");
-    expect(eggBiryani.isPlaceholder).toBe(true);
-    expect(eggBiryani.src).toBeNull();
+    expect(eggBiryani.isPlaceholder).toBe(false);
+    expect(eggBiryani.src).toBe("/images/food/egg-biryani.jpg?v=2");
 
     // Even if someone passes veg_type="veg" for a non-veg dish name, never show chicken-biryani.jpg
     const mismatch = resolveDishImage("Chicken Biryani", "veg");
-    expect(mismatch.src).not.toBe("/images/food/chicken-biryani.jpg");
+    expect(mismatch.src).not.toBe("/images/food/chicken-biryani.jpg?v=2");
     expect(mismatch.isPlaceholder).toBe(true);
   });
 });

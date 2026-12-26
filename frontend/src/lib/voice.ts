@@ -278,3 +278,10 @@ export function parseInterruptionCommand(rawTranscript: string): InterruptionPar
     remainingCommand: cleaned,
   };
 }
+
+const IDLE_GOODBYE_RE =
+  /^\s*(?:(?:hey|hi|ok(?:ay)?)\s+(?:genie|jeanie|geni)[,\s.:;!-]*)?(?:go\s+to\s+idle(?:\s+mode)?|go\s+idle|bye(?:[,\s]+genie)?|goodbye(?:[,\s]+genie)?|that(?:'s|\s+is)\s+all|thank\s+you,?\s*genie|talk\s+to\s+you\s+later|go\s+to\s+sleep|return\s+to\s+standby)\s*[!.]*$/i;
+
+export function parseIdleCommand(rawTranscript: string): boolean {
+  return IDLE_GOODBYE_RE.test(rawTranscript.trim());
+}

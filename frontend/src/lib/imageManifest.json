@@ -1,824 +1,2625 @@
 {
-  "license": "Original AI-generated (Nano Banana) assets created for Twiggy Genie demo; illustrative only.",
+  "license": "Original generated assets (Nano Banana) + Wikimedia Commons freely-licensed photography (CC0/PD/CC-BY/CC-BY-SA). Restaurant covers are illustrative only.",
   "assets": {
-    "south-indian": {
-      "src": "/images/food/south-indian.jpg",
-      "alt": "Illustrative South Indian masala dosa, idli, and sambar",
+    "aloo-paratha": {
+      "src": "/images/food/aloo-paratha.jpg?v=2",
+      "alt": "Aloo Paratha with curd and butter",
       "diets": [
         "veg"
-      ]
-    },
-    "north-indian": {
-      "src": "/images/food/north-indian.jpg",
-      "alt": "Illustrative North Indian paneer butter masala with garlic naan and jeera rice",
-      "diets": [
-        "veg"
-      ]
-    },
-    "biryani": {
-      "src": "/images/food/biryani.jpg",
-      "alt": "Illustrative vegetarian saffron dum biryani with raita",
-      "diets": [
-        "veg"
-      ]
-    },
-    "chicken-biryani": {
-      "src": "/images/food/chicken-biryani.jpg",
-      "alt": "Illustrative spiced chicken dum biryani with raita",
-      "diets": [
-        "nonveg"
-      ]
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
     },
     "butter-chicken": {
-      "src": "/images/food/butter-chicken.jpg",
-      "alt": "Illustrative Indian butter chicken in rich tomato gravy with naan",
+      "src": "/images/food/butter-chicken.jpg?v=2",
+      "alt": "Butter Chicken in rich tomato gravy",
       "diets": [
         "nonveg"
-      ]
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
     },
-    "aloo-paratha": {
-      "src": "/images/food/aloo-paratha.jpg",
-      "alt": "Illustrative golden flaky aloo paratha with butter and curd",
-      "diets": [
-        "veg"
-      ]
-    },
-    "chinese": {
-      "src": "/images/food/chinese.jpg",
-      "alt": "Illustrative Indo-Chinese veg hakka noodles and manchurian",
-      "diets": [
-        "veg"
-      ]
-    },
-    "street-food": {
-      "src": "/images/food/street-food.jpg",
-      "alt": "Illustrative Indian street food chaat, samosa, and pav bhaji",
-      "diets": [
-        "veg"
-      ]
-    },
-    "healthy": {
-      "src": "/images/food/healthy.jpg",
-      "alt": "Illustrative grilled paneer and grain salad bowl",
-      "diets": [
-        "veg"
-      ]
-    },
-    "seafood": {
-      "src": "/images/food/seafood.jpg",
-      "alt": "Illustrative coastal Indian spiced fish and coconut prawn curry",
+    "chicken-biryani": {
+      "src": "/images/food/chicken-biryani.jpg?v=2",
+      "alt": "Hyderabadi Chicken Biryani",
       "diets": [
         "nonveg"
-      ]
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
     },
-    "desserts": {
-      "src": "/images/food/desserts.jpg",
-      "alt": "Illustrative Indian gulab jamun and saffron rasmalai desserts",
+    "chilli-paneer": {
+      "src": "/images/food/chilli-paneer.jpg?v=2",
+      "alt": "Chilli Paneer with bell peppers",
       "diets": [
         "veg"
-      ]
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
     },
-    "paneer-tikka": {
-      "src": "/images/food/paneer-tikka.jpg",
-      "alt": "Illustrative charred spiced paneer tikka skewers with mint chutney",
+    "dal-makhani": {
+      "src": "/images/food/dal-makhani.jpg?v=2",
+      "alt": "Creamy Dal Makhani",
       "diets": [
         "veg"
-      ]
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
     },
-    "palak-paneer": {
-      "src": "/images/food/palak-paneer.jpg",
-      "alt": "Illustrative palak paneer in vibrant green spinach gravy",
+    "egg-biryani": {
+      "src": "/images/food/egg-biryani.jpg?v=2",
+      "alt": "Spiced Egg Biryani",
+      "diets": [
+        "egg",
+        "nonveg"
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
+    },
+    "lemon-rice": {
+      "src": "/images/food/lemon-rice.jpg?v=2",
+      "alt": "South Indian Lemon Rice",
       "diets": [
         "veg"
-      ]
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
+    },
+    "medu-vada": {
+      "src": "/images/food/medu-vada.jpg?v=2",
+      "alt": "Crispy Medu Vada with chutney and sambar",
+      "diets": [
+        "veg"
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
+    },
+    "millet-khichdi": {
+      "src": "/images/food/millet-khichdi.jpg?v=2",
+      "alt": "Wholesome Millet Khichdi",
+      "diets": [
+        "veg"
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
+    },
+    "mutton-biryani": {
+      "src": "/images/food/mutton-biryani.jpg?v=2",
+      "alt": "Mutton Biryani",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
+    },
+    "rava-upma": {
+      "src": "/images/food/rava-upma.jpg?v=2",
+      "alt": "South Indian Rava Upma",
+      "diets": [
+        "veg"
+      ],
+      "source": "Nano Banana",
+      "license": "Original generated asset"
+    },
+    "chicken-kathi-roll": {
+      "src": "/images/food/dishes/chicken-kathi-roll.webp?v=2",
+      "alt": "Chicken Kathi Roll — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Kathiroll.jpg)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "kspoddar"
+    },
+    "chocolate-brownie": {
+      "src": "/images/food/dishes/chocolate-brownie.webp?v=2",
+      "alt": "Chocolate Brownie — Wikimedia Commons",
+      "diets": [
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chocolate brownies without table.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Wikimedia Commons contributor"
+    },
+    "chole-bhature": {
+      "src": "/images/food/dishes/chole-bhature.webp?v=2",
+      "alt": "Chole Bhature — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Bikaner chole bhature.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Aleemk72"
+    },
+    "crab-masala": {
+      "src": "/images/food/dishes/crab-masala.webp?v=2",
+      "alt": "Crab Masala — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:The cracking Crab curry.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Chotonn"
+    },
+    "idli-sambar": {
+      "src": "/images/food/dishes/idli-sambar.webp?v=2",
+      "alt": "Idli Sambar — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Idli Sambar Chutney in Madras.JPG)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Ask27"
+    },
+    "mysore-masala-dosa": {
+      "src": "/images/food/dishes/mysore-masala-dosa.webp?v=2",
+      "alt": "Mysore Masala Dosa — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Mysore Masala Dosa.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Arjunm101"
+    },
+    "peanut-chikki": {
+      "src": "/images/food/dishes/peanut-chikki.webp?v=2",
+      "alt": "Peanut Chikki — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Groundnut ladoo.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "MariappanSanthy"
+    },
+    "rogan-josh": {
+      "src": "/images/food/dishes/rogan-josh.webp?v=2",
+      "alt": "Rogan Josh — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rogan josh02.jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "gahdjun"
+    },
+    "sprouts-chaat": {
+      "src": "/images/food/dishes/sprouts-chaat.webp?v=2",
+      "alt": "Sprouts Chaat — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Katori IMG 20150607 175426 HDR.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Twix93"
+    },
+    "veg-manchurian": {
+      "src": "/images/food/dishes/veg-manchurian.webp?v=2",
+      "alt": "Veg Manchurian — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Dry Gobi Manchurians.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dharmadhyaksha"
+    },
+    "rest-r001": {
+      "src": "/images/food/restaurants/R001.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Chaat Hub 1",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa 02.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Saisumanth532"
+    },
+    "rest-r002": {
+      "src": "/images/food/restaurants/R002.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Dosa Express 2",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala dosa 01.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Marajozkee"
+    },
+    "rest-r003": {
+      "src": "/images/food/restaurants/R003.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Royal Point 3",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Veg manchurian Balls.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Fatimahope"
+    },
+    "rest-r004": {
+      "src": "/images/food/restaurants/R004.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Royal Corner 4",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Dum Biryani Plate.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Umesh Tongbra"
+    },
+    "rest-r005": {
+      "src": "/images/food/restaurants/R005.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Tadka Junction 5",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Bhel Puri at Juhu Beach.jpg)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "Rakesh Krishna Kumar"
+    },
+    "rest-r006": {
+      "src": "/images/food/restaurants/R006.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Sweet House 6",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Quinoa fruit salad.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "lenarc"
+    },
+    "rest-r007": {
+      "src": "/images/food/restaurants/R007.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Dosa Junction 7",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai Secretlondon 09.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Secretlondon"
+    },
+    "rest-r008": {
+      "src": "/images/food/restaurants/R008.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Dosa Cafe 8",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Indian cuisine-Chaat-Bhelpuri-03.jpg)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "stu_spivack"
+    },
+    "rest-r009": {
+      "src": "/images/food/restaurants/R009.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Dragon Express 9",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature-Noida-UP-SP002.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Sutapa Pal"
+    },
+    "rest-r010": {
+      "src": "/images/food/restaurants/R010.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Tiffin Hub 10",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa from Kochi, Kerala, India -2069313.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Ranjithsiji"
+    },
+    "rest-r011": {
+      "src": "/images/food/restaurants/R011.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Desi Darbar 11",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Veg Gobhi Manchurian.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Sanya1492"
+    },
+    "rest-r012": {
+      "src": "/images/food/restaurants/R012.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Desi House 12",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken biryani 3.jpg)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "pelican"
+    },
+    "rest-r013": {
+      "src": "/images/food/restaurants/R013.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Spice Junction 13",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Olive-bhel-puri-served-in-traditional-newspaper-cone.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Vivekpat30"
+    },
+    "rest-r014": {
+      "src": "/images/food/restaurants/R014.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Urban Kitchen 14",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Summer Quinoa Salad (Vegan) (7475479352).jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Jennifer from Vancouver, Canada"
+    },
+    "rest-r015": {
+      "src": "/images/food/restaurants/R015.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Spice Kitchen 15",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Fish Moilee Kerala Style (aka KeralaFish Molly).JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Drsoumyadeepb"
+    },
+    "rest-r016": {
+      "src": "/images/food/restaurants/R016.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Spice Kitchen 16",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Fish moilee moily molee.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "CNEcija12345"
+    },
+    "rest-r017": {
+      "src": "/images/food/restaurants/R017.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Masala Kitchen 17",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature 1.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gaurav Dhwaj Khadka"
+    },
+    "rest-r018": {
+      "src": "/images/food/restaurants/R018.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Masala Junction 18",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa in Banana Leaf with Chutney.jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "ideowl"
+    },
+    "rest-r019": {
+      "src": "/images/food/restaurants/R019.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Royal Co 19",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Veg manchurian recipe.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Kvr.lohith"
+    },
+    "rest-r020": {
+      "src": "/images/food/restaurants/R020.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Green House 20",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken biryani 02-06-2015 (India).jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Shivani shipra"
+    },
+    "rest-r021": {
+      "src": "/images/food/restaurants/R021.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Dosa Cafe 21",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Bhel Puri Kit 500g-min.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Trinityinfo"
+    },
+    "rest-r022": {
+      "src": "/images/food/restaurants/R022.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Tiffin Express 22",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:FISH MOILEE - Mini MADRAS 2026-05-03.jpg)",
+      "license": "CC0",
+      "attribution": "Andy Li"
+    },
+    "rest-r023": {
+      "src": "/images/food/restaurants/R023.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Chaat Point 23",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Ras Malai.JPG)",
+      "license": "CC0",
+      "attribution": "Miansari66"
+    },
+    "rest-r025": {
+      "src": "/images/food/restaurants/R025.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Dosa Co 25",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature 2.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r026": {
+      "src": "/images/food/restaurants/R026.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Urban Co 26",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa in Ballygunge, Kolkata.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Billjones94"
+    },
+    "rest-r027": {
+      "src": "/images/food/restaurants/R027.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Sweet House 27",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Vegetarian.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Vinodbharani27"
+    },
+    "rest-r028": {
+      "src": "/images/food/restaurants/R028.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Urban Express 28",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken Hyderabadi Biryani.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dheerajk88"
+    },
+    "rest-r029": {
+      "src": "/images/food/restaurants/R029.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Tadka Junction 29",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala dosa 2.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Harpreet 712"
+    },
+    "rest-r030": {
+      "src": "/images/food/restaurants/R030.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Green Express 30",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Quinoa salad (8625914022).jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Suzette - www.suzette.nu from Arnhem, Netherlands"
+    },
+    "rest-r031": {
+      "src": "/images/food/restaurants/R031.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Biryani Express 31",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai with carrot.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Shreya13jain"
+    },
+    "rest-r033": {
+      "src": "/images/food/restaurants/R033.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Tadka Express 33",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature 3.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r034": {
+      "src": "/images/food/restaurants/R034.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Chaat Darbar 34",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa from Kerala 2.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Ganesh Mohan T"
+    },
+    "rest-r035": {
+      "src": "/images/food/restaurants/R035.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Dosa Point 35",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Homemade Veg Manchurian and fried rice.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Nehabca24"
+    },
+    "rest-r036": {
+      "src": "/images/food/restaurants/R036.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Sweet Kitchen 36",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A home made plate of mutton biryani served with chicken kassa cooked in the bengali style.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Subhrajyoti07"
+    },
+    "rest-r037": {
+      "src": "/images/food/restaurants/R037.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Urban Co 37",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Bhel puri-Bangalore-karnataka-001.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dastan001"
+    },
+    "rest-r038": {
+      "src": "/images/food/restaurants/R038.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Dosa Point 38",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Quinoa sundried tomato and arugula salad.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Lahti213"
+    },
+    "rest-r039": {
+      "src": "/images/food/restaurants/R039.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Sweet Kitchen 39",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Mela Rasmalai (4688397958).jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "snowpea&amp;bokchoi"
+    },
+    "rest-r041": {
+      "src": "/images/food/restaurants/R041.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Dosa House 41",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature 4.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r042": {
+      "src": "/images/food/restaurants/R042.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Biryani Co 42",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa from Kerala 3.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Ganesh Mohan T"
+    },
+    "rest-r043": {
+      "src": "/images/food/restaurants/R043.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Grill Co 43",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature 5.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r044": {
+      "src": "/images/food/restaurants/R044.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Chaat Corner 44",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken Biryani Salad.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dr. Chinchu C."
+    },
+    "rest-r045": {
+      "src": "/images/food/restaurants/R045.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Chaat Corner 45",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:BHEL PURI HOMEMADE KOTA 032.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Manoj2095"
+    },
+    "rest-r046": {
+      "src": "/images/food/restaurants/R046.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Royal Kitchen 46",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Quinoa Salad (140491457).jpeg)",
+      "license": "CC BY 3.0",
+      "attribution": "J Doll"
+    },
+    "rest-r047": {
+      "src": "/images/food/restaurants/R047.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Coastal Point 47",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai Dessert.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Shubham Rathod"
+    },
+    "rest-r049": {
+      "src": "/images/food/restaurants/R049.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Chaat House 49",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature 6.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r050": {
+      "src": "/images/food/restaurants/R050.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Spice Point 50",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:BHEL PURI PUNE 050.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Manoj2095"
+    },
+    "rest-r051": {
+      "src": "/images/food/restaurants/R051.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Dosa Junction 51",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Veg-dry-manchurian, cuttack - odisha.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Saumendra"
+    },
+    "rest-r052": {
+      "src": "/images/food/restaurants/R052.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Urban Junction 52",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken Biryani in plate.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Chinchu.c"
+    },
+    "rest-r053": {
+      "src": "/images/food/restaurants/R053.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Dosa Cafe 53",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:ಚರ್ಮುರಿ.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Yakshitha"
+    },
+    "rest-r054": {
+      "src": "/images/food/restaurants/R054.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Tiffin Corner 54",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Quinoa Salad (5045982815).jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Geoff Peters from Vancouver, BC, Canada"
+    },
+    "rest-r055": {
+      "src": "/images/food/restaurants/R055.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Desi Cafe 55",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasa malai.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Subhransuphotography"
+    },
+    "rest-r057": {
+      "src": "/images/food/restaurants/R057.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Tadka Co 57",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:IMG of salad.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Avinash singh rawat"
+    },
+    "rest-r058": {
+      "src": "/images/food/restaurants/R058.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Dosa Darbar 58",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa and Vada.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r059": {
+      "src": "/images/food/restaurants/R059.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Grill Cafe 59",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Hakka Noodles, Veg Manchurian PK009.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "PallaviKhale"
+    },
+    "rest-r060": {
+      "src": "/images/food/restaurants/R060.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Masala House 60",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken biriyani- My cafe restaurant - Meghalaya DSC 009.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gitika Gayan"
+    },
+    "rest-r061": {
+      "src": "/images/food/restaurants/R061.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Royal Darbar 61",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Bhel puri chat, photographed in West Bengal, India, September 24, 2024.jpg)",
+      "license": "CC0",
+      "attribution": "Billjones94"
+    },
+    "rest-r062": {
+      "src": "/images/food/restaurants/R062.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Dragon Point 62",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Quinoa salad (3329169850).jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Karen and Brad Emerson"
+    },
+    "rest-r063": {
+      "src": "/images/food/restaurants/R063.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Tiffin Darbar 63",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai 3.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Harpreet 712"
+    },
+    "rest-r064": {
+      "src": "/images/food/restaurants/R064.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Spice House 64",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Masala dosa from Varanasi.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gannu03"
+    },
+    "rest-r065": {
+      "src": "/images/food/restaurants/R065.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Desi Darbar 65",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chole Bhature, a popular North Indian dish.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "পাপৰি বৰা"
+    },
+    "rest-r066": {
+      "src": "/images/food/restaurants/R066.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Dragon Hub 66",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Sambar Idli - Mini idlis floating in sambar as served in Tamil nadu.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "KARTY JazZ"
+    },
+    "rest-r067": {
+      "src": "/images/food/restaurants/R067.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Dragon Hub 67",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Veg fried rice with manchurian made by me.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "YKanchan07"
+    },
+    "rest-r068": {
+      "src": "/images/food/restaurants/R068.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Masala Cafe 68",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken Dum Biryani 03.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Vis M"
+    },
+    "rest-r069": {
+      "src": "/images/food/restaurants/R069.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Dragon Kitchen 69",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Bhel puri Snack.jpg)",
+      "license": "CC BY 4.0",
+      "attribution": "Sandhiya Rangasami"
+    },
+    "rest-r070": {
+      "src": "/images/food/restaurants/R070.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Biryani Hub 70",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Healthy quinoa salad with dried fruit.jpg)",
+      "license": "CC BY 4.0",
+      "attribution": "TorbeyCharbel"
+    },
+    "rest-r071": {
+      "src": "/images/food/restaurants/R071.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Tiffin Cafe 71",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli sambar mix.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Priyam1307"
+    },
+    "rest-r073": {
+      "src": "/images/food/restaurants/R073.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Tadka Cafe 73",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:CHACHE DI HATTI chole bhature.jpg)",
+      "license": "CC0",
+      "attribution": "Pecha tenzin"
+    },
+    "rest-r074": {
+      "src": "/images/food/restaurants/R074.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Desi Kitchen 74",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli sambar and coconut chutney.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "VeenaNair"
+    },
+    "rest-r075": {
+      "src": "/images/food/restaurants/R075.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Coastal Corner 75",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:ಗೋಬಿ ಮಂಚುರಿ.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Yakshitha"
+    },
+    "rest-r076": {
+      "src": "/images/food/restaurants/R076.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Tiffin Express 76",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chicken Biryani 4.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gaurav Dhwaj Khadka"
+    },
+    "rest-r077": {
+      "src": "/images/food/restaurants/R077.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Green Cafe 77",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Samosa chaat.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Arpita Kulkarni"
+    },
+    "rest-r078": {
+      "src": "/images/food/restaurants/R078.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Tadka Junction 78",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Mutton rogan josh.jpg)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "stu_spivack"
+    },
+    "rest-r079": {
+      "src": "/images/food/restaurants/R079.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Spice Kitchen 79",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai 4.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Harpreet 712"
+    },
+    "rest-r081": {
+      "src": "/images/food/restaurants/R081.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Sweet Kitchen 81",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Biryani Rice with Goat Masala and Lamb Rogan Josh - Zam Zam (415375255).jpg)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "Alpha from Melbourne, Australia"
+    },
+    "rest-r082": {
+      "src": "/images/food/restaurants/R082.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Green Hub 82",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli Sambar Food by Ms Ujwala Kasambe DSCN9744 (2).jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dr. Raju Kasambe"
+    },
+    "rest-r083": {
+      "src": "/images/food/restaurants/R083.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Dragon Point 83",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Pineapple fried rice at Banana Leaf in Milpitas, California.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Grendelkhan"
+    },
+    "rest-r084": {
+      "src": "/images/food/restaurants/R084.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Tadka Point 84",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Shrimp Biriyani.JPG)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Jyothis"
+    },
+    "rest-r085": {
+      "src": "/images/food/restaurants/R085.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Sweet Corner 85",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli Sambar Food by Ms Ujwala Kasambe DSCN9744 (3).jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Dr. Raju Kasambe"
+    },
+    "rest-r086": {
+      "src": "/images/food/restaurants/R086.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Tadka Co 86",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Liat Portal for Foodie Disorder - Quinoa, Schnitzel and Israeli Salad.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "HaJunkiyada"
+    },
+    "rest-r087": {
+      "src": "/images/food/restaurants/R087.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Dosa Co 87",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai (43245).jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Anushka10patel"
+    },
+    "rest-r089": {
+      "src": "/images/food/restaurants/R089.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Spice Express 89",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rogan Josh.JPG)",
+      "license": "CC0",
+      "attribution": "Miansari66"
+    },
+    "rest-r090": {
+      "src": "/images/food/restaurants/R090.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Tiffin Junction 90",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli sambar.2.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Simranjeet Sidhu"
+    },
+    "rest-r091": {
+      "src": "/images/food/restaurants/R091.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Sweet Junction 91",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Fried rice with potatoes.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Gaurav Dhwaj Khadka"
+    },
+    "rest-r092": {
+      "src": "/images/food/restaurants/R092.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Chaat Darbar 92",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Fried rice in home.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "rest-r093": {
+      "src": "/images/food/restaurants/R093.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Biryani Express 93",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Samosa Chat.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Darshandkt"
+    },
+    "rest-r094": {
+      "src": "/images/food/restaurants/R094.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Spice House 94",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Anabolic Blueberry Oatmeal..JPG)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Home Cooking Secrets"
+    },
+    "rest-r095": {
+      "src": "/images/food/restaurants/R095.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Urban Express 95",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Jalebi 2.jpg)",
+      "license": "Public domain",
+      "attribution": "Haroldandkumar at English Wikipedia"
+    },
+    "rest-r097": {
+      "src": "/images/food/restaurants/R097.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Dosa Junction 97",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Rogan josh-dal makhani-lacha parantha.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Aashita Kawatra"
+    },
+    "rest-r098": {
+      "src": "/images/food/restaurants/R098.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Dosa Junction 98",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli Sambar-Noida-UP-SP004.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Sutapa Pal"
+    },
+    "rest-r100": {
+      "src": "/images/food/restaurants/R100.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Masala Point 100",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Egg biriyani kerala style.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Afsalmuttikkal"
+    },
+    "rest-r101": {
+      "src": "/images/food/restaurants/R101.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Dosa Darbar 101",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Chaat Corner.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Nj02"
+    },
+    "rest-r102": {
+      "src": "/images/food/restaurants/R102.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Coastal Express 102",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Oatmeal (1).jpg)",
+      "license": "Public domain",
+      "attribution": "Renee Comet (Photographer)"
+    },
+    "rest-r103": {
+      "src": "/images/food/restaurants/R103.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Green Cafe 103",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Jalebi - Howrah 2014-04-14 0216.JPG)",
+      "license": "CC BY 3.0",
+      "attribution": "Biswarup Ganguly"
+    },
+    "rest-r105": {
+      "src": "/images/food/restaurants/R105.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Spice Junction 105",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Mutton Rogan Josh - Mohali 2016-08-07 9110.JPG)",
+      "license": "CC BY 3.0",
+      "attribution": "Biswarup Ganguly"
+    },
+    "rest-r106": {
+      "src": "/images/food/restaurants/R106.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Tadka House 106",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Cooked oatmeal in bowl.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Bodhi Peace"
+    },
+    "rest-r107": {
+      "src": "/images/food/restaurants/R107.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Masala Express 107",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Fried rice with chicken and egg.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "daSupremo"
+    },
+    "rest-r108": {
+      "src": "/images/food/restaurants/R108.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Grill Darbar 108",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Egg Biryani.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Siya Bedi"
+    },
+    "rest-r109": {
+      "src": "/images/food/restaurants/R109.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Urban Junction 109",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Samosa chat.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Jyothsna Kola"
+    },
+    "rest-r110": {
+      "src": "/images/food/restaurants/R110.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Urban Darbar 110",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Cooked oatmeal in bowl (low angle).jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Bodhi Peace"
+    },
+    "rest-r111": {
+      "src": "/images/food/restaurants/R111.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Sweet Co 111",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Hot Jalebi-MA10.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Rajeeb Dutta"
+    },
+    "rest-r113": {
+      "src": "/images/food/restaurants/R113.webp?v=2",
+      "alt": "North Indian dining — illustrative cover for Coastal Kitchen 113",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Lamb Rogan Josh at Restaurant Guru, Tallinn.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "JIP"
+    },
+    "rest-r114": {
+      "src": "/images/food/restaurants/R114.webp?v=2",
+      "alt": "South Indian dining — illustrative cover for Coastal Point 114",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Idli Sambar at Kochi.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Chiring chandan"
+    },
+    "rest-r115": {
+      "src": "/images/food/restaurants/R115.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Urban Point 115",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Koh Mak, Thailand, Fried rice with seafood, Thai fried rice.jpg)",
+      "license": "CC BY 4.0",
+      "attribution": "Vyacheslav Argenberg"
+    },
+    "rest-r116": {
+      "src": "/images/food/restaurants/R116.webp?v=2",
+      "alt": "Biryani dining — illustrative cover for Tiffin Co 116",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Egg biryani.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Nirav bulsara"
+    },
+    "rest-r117": {
+      "src": "/images/food/restaurants/R117.webp?v=2",
+      "alt": "Street Food dining — illustrative cover for Dragon Corner 117",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Samosa chat- 1944 by havmor - Gujarat-DSC 0001.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Hinal Vaghela"
+    },
+    "rest-r118": {
+      "src": "/images/food/restaurants/R118.webp?v=2",
+      "alt": "Healthy dining — illustrative cover for Biryani Corner 118",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Cooked oatmeal in bowl 3.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Bodhi Peace"
+    },
+    "rest-r119": {
+      "src": "/images/food/restaurants/R119.webp?v=2",
+      "alt": "Desserts dining — illustrative cover for Urban Kitchen 119",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Jalebi making process at Old and famous Jalebiwala shop at Chandni Chowk, DelhiIMG 20150401 135811.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Sumita Roy Dutta"
+    },
+    "rest-r120": {
+      "src": "/images/food/restaurants/R120.webp?v=2",
+      "alt": "Chinese dining — illustrative cover for Urban Point 120",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Malapascua, Vegetable fried rice, Philippines.jpg)",
+      "license": "CC BY 4.0",
+      "attribution": "Vyacheslav Argenberg"
+    },
+    "chettinad-chicken": {
+      "src": "/images/food/dishes/chettinad-chicken.webp?v=2",
+      "alt": "Chettinad Chicken — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A close-up of Chicken Chettinad.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Thamizhpparithi Maari"
+    },
+    "grilled-chicken-bowl": {
+      "src": "/images/food/dishes/grilled-chicken-bowl.webp?v=2",
+      "alt": "Grilled Chicken Bowl — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Oyakodon 003.jpg)",
+      "license": "CC0",
+      "attribution": "Ocdp"
+    },
+    "gulab-jamun": {
+      "src": "/images/food/dishes/gulab-jamun.webp?v=2",
+      "alt": "Gulab Jamun — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:KalaJamoon.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Prakrutim"
+    },
+    "kadai-paneer": {
+      "src": "/images/food/dishes/kadai-paneer.webp?v=2",
+      "alt": "Kadai Paneer — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Lahore Tikka House (3) - Karahi Chicken.jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Jamie from Toronto, ON"
+    },
+    "paneer-biryani": {
+      "src": "/images/food/dishes/paneer-biryani.webp?v=2",
+      "alt": "Paneer Biryani — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Mixed vegetable biryani (side).JPG)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Daniele Pugliesi"
+    },
+    "prawn-curry": {
+      "src": "/images/food/dishes/prawn-curry.webp?v=2",
+      "alt": "Prawn Curry — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Prawn and okra curry.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "DreamyFlutura11"
+    },
+    "rasmalai": {
+      "src": "/images/food/dishes/rasmalai.webp?v=2",
+      "alt": "Rasmalai — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Rasmalai (43245).jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Anushka10patel"
+    },
+    "schezwan-fried-rice": {
+      "src": "/images/food/dishes/schezwan-fried-rice.webp?v=2",
+      "alt": "Schezwan Fried Rice — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Fried rice 1.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Stephanie cheks"
+    },
+    "veg-dum-biryani": {
+      "src": "/images/food/dishes/veg-dum-biryani.webp?v=2",
+      "alt": "Veg Dum Biryani — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Mixed vegetable biryani (top).JPG)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Daniele Pugliesi"
+    },
+    "bhel-puri": {
+      "src": "/images/food/dishes/bhel-puri.webp?v=2",
+      "alt": "Bhel Puri — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Behael Puri (6105489342).jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Barry Pousman from New York, NY"
+    },
+    "dabeli": {
+      "src": "/images/food/dishes/dabeli.webp?v=2",
+      "alt": "Dabeli — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Daabeli.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Kanikatwl"
+    },
+    "fish-fry": {
+      "src": "/images/food/dishes/fish-fry.webp?v=2",
+      "alt": "Fish Fry — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Fried Fish and French Fries.jpg)",
+      "license": "Public domain",
+      "attribution": "Wikimedia Commons contributor"
+    },
+    "fruit-custard": {
+      "src": "/images/food/dishes/fruit-custard.webp?v=2",
+      "alt": "Fruit Custard — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Custard.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "No machine-readable author provided. Interiot~commonswiki assumed (based on copyright claims)."
+    },
+    "jeera-rice": {
+      "src": "/images/food/dishes/jeera-rice.webp?v=2",
+      "alt": "Jeera Rice — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Jeera-rice.JPG)",
+      "license": "CC BY-SA 2.0",
+      "attribution": "Sonia Goyal"
+    },
+    "kung-pao-chicken": {
+      "src": "/images/food/dishes/kung-pao-chicken.webp?v=2",
+      "alt": "Kung Pao Chicken — Wikimedia Commons",
+      "diets": [
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Kung-pao-shanghai.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Steven G. Johnson"
+    },
+    "masala-dosa": {
+      "src": "/images/food/dishes/masala-dosa.webp?v=2",
+      "alt": "Masala Dosa — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Masala Dosa 2023.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Yakshitha"
+    },
+    "paneer-butter-masala": {
+      "src": "/images/food/dishes/paneer-butter-masala.webp?v=2",
+      "alt": "Paneer Butter Masala — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Paneer Makhani Veggie.jpeg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Charvi Kakwani"
+    },
+    "paneer-tikka-salad": {
+      "src": "/images/food/dishes/paneer-tikka-salad.webp?v=2",
+      "alt": "Paneer Tikka Salad — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Paneer tikka.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Meghana Mohanty"
+    },
+    "pani-puri": {
+      "src": "/images/food/dishes/pani-puri.webp?v=2",
+      "alt": "Pani Puri — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Pani Puri1.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Sruthi612"
+    },
+    "pav-bhaji": {
+      "src": "/images/food/dishes/pav-bhaji.webp?v=2",
+      "alt": "Pav Bhaji — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Bambayya Pav bhaji.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Rupali Banarase"
+    },
+    "quinoa-salad": {
+      "src": "/images/food/dishes/quinoa-salad.webp?v=2",
+      "alt": "Quinoa Salad — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Reismelde.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "User:MarkusHagenlocher"
+    },
+    "vada-pav": {
+      "src": "/images/food/dishes/vada-pav.webp?v=2",
+      "alt": "Vada Pav — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Vada Pav-Indian street food.JPG)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Rutvi Mistry"
+    },
+    "veg-hakka-noodles": {
+      "src": "/images/food/dishes/veg-hakka-noodles.webp?v=2",
+      "alt": "Veg Hakka Noodles — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Homemade Chow mein with shrimps and meat with a choy and Choung.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "veg-thali-coastal": {
+      "src": "/images/food/dishes/veg-thali-coastal.webp?v=2",
+      "alt": "Veg Thali (Coastal) — Wikimedia Commons",
+      "diets": [
+        "veg"
+      ],
+      "source": "Wikimedia Commons (File:Vegetarian Curry.jpeg)",
+      "license": "CC BY 2.0",
+      "attribution": "GracinhaMarco Abundo"
+    },
+    "rest-r024": {
+      "src": "/images/food/restaurants/R024.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Urban Darbar 24",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:20260916 Minsk crepes.jpg)",
+      "license": "CC BY 4.0",
+      "attribution": "Sergey A."
+    },
+    "rest-r032": {
+      "src": "/images/food/restaurants/R032.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Dosa Point 32",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A Cold Seafood from Mr Steak Buffet A La Minute.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "rest-r040": {
+      "src": "/images/food/restaurants/R040.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Sweet Express 40",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A Italian Seafood pasta.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "rest-r048": {
+      "src": "/images/food/restaurants/R048.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Chaat House 48",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A seafood area from Bostonian Seafood & Grill.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "rest-r056": {
+      "src": "/images/food/restaurants/R056.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Tadka Cafe 56",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A simply dinner at workplace.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "rest-r072": {
+      "src": "/images/food/restaurants/R072.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Biryani Cafe 72",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:A Some Seafood at Seafood Shop in San Hui Market.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Peachyeung316"
+    },
+    "rest-r080": {
+      "src": "/images/food/restaurants/R080.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Sweet Point 80",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Airline meal asiana.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Architxture"
+    },
+    "rest-r088": {
+      "src": "/images/food/restaurants/R088.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Masala Express 88",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Assiette fraîche d’attieké, avocat et accompagnements.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "KAREN KOUADIO"
+    },
+    "rest-r096": {
+      "src": "/images/food/restaurants/R096.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Biryani Hub 96",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Attiéké, poisson frit et condiment, l’incontournable ivoirien.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "KAREN KOUADIO"
+    },
+    "rest-r099": {
+      "src": "/images/food/restaurants/R099.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Coastal Co 99",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Award Winning Scallops.jpg)",
+      "license": "CC0",
+      "attribution": "Fantinisapizza"
+    },
+    "rest-r104": {
+      "src": "/images/food/restaurants/R104.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Chaat Express 104",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Buffe, Viking Cinderella - 20240821 - 09.jpg)",
+      "license": "CC BY-SA 4.0",
+      "attribution": "AleWi"
+    },
+    "rest-r112": {
+      "src": "/images/food/restaurants/R112.webp?v=2",
+      "alt": "Seafood dining — illustrative cover for Coastal Corner 112",
+      "diets": [
+        "veg",
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Buffet at Hotel Sisimiut.jpg)",
+      "license": "CC BY 2.0",
+      "attribution": "Greenland Travel"
+    },
+    "egg-fried-rice": {
+      "src": "/images/food/dishes/egg-fried-rice.webp?v=2",
+      "alt": "Egg Fried Rice — Wikimedia Commons",
+      "diets": [
+        "egg",
+        "nonveg"
+      ],
+      "source": "Wikimedia Commons (File:Egg fried rice.jpg)",
+      "license": "CC BY-SA 3.0",
+      "attribution": "ProjectManhattan"
     }
   },
   "restaurant_covers": {
-    "R001": "south-indian",
-    "R002": "south-indian",
-    "R003": "chinese",
-    "R004": "biryani",
-    "R005": "street-food",
-    "R006": "healthy",
-    "R007": "desserts",
-    "R008": "street-food",
-    "R009": "aloo-paratha",
-    "R010": "south-indian",
-    "R011": "chinese",
-    "R012": "biryani",
-    "R013": "street-food",
-    "R014": "healthy",
-    "R015": "seafood",
-    "R016": "seafood",
-    "R017": "north-indian",
-    "R018": "south-indian",
-    "R019": "chinese",
-    "R020": "chicken-biryani",
-    "R021": "street-food",
-    "R022": "seafood",
-    "R023": "desserts",
-    "R024": "seafood",
-    "R025": "butter-chicken",
-    "R026": "south-indian",
-    "R027": "chinese",
-    "R028": "chicken-biryani",
-    "R029": "south-indian",
-    "R030": "healthy",
-    "R031": "desserts",
-    "R032": "seafood",
-    "R033": "north-indian",
-    "R034": "south-indian",
-    "R035": "chinese",
-    "R036": "biryani",
-    "R037": "street-food",
-    "R038": "healthy",
-    "R039": "desserts",
-    "R040": "seafood",
-    "R041": "aloo-paratha",
-    "R042": "south-indian",
-    "R043": "aloo-paratha",
-    "R044": "chicken-biryani",
-    "R045": "street-food",
-    "R046": "healthy",
-    "R047": "desserts",
-    "R048": "seafood",
-    "R049": "butter-chicken",
-    "R050": "street-food",
-    "R051": "chinese",
-    "R052": "biryani",
-    "R053": "street-food",
-    "R054": "healthy",
-    "R055": "desserts",
-    "R056": "seafood",
-    "R057": "healthy",
-    "R058": "south-indian",
-    "R059": "chinese",
-    "R060": "chicken-biryani",
-    "R061": "street-food",
-    "R062": "healthy",
-    "R063": "desserts",
-    "R064": "south-indian",
-    "R065": "north-indian",
-    "R066": "south-indian",
-    "R067": "chinese",
-    "R068": "biryani",
-    "R069": "street-food",
-    "R070": "healthy",
-    "R071": "south-indian",
-    "R072": "seafood",
-    "R073": "butter-chicken",
-    "R074": "south-indian",
-    "R075": "chinese",
-    "R076": "biryani",
-    "R077": "street-food",
-    "R078": "butter-chicken",
-    "R079": "desserts",
-    "R080": "seafood",
-    "R081": "north-indian",
-    "R082": "south-indian",
-    "R083": "chinese",
-    "R084": "chicken-biryani",
-    "R085": "south-indian",
-    "R086": "healthy",
-    "R087": "desserts",
-    "R088": "seafood",
-    "R089": "butter-chicken",
-    "R090": "south-indian",
-    "R091": "chinese",
-    "R092": "chinese",
-    "R093": "street-food",
-    "R094": "healthy",
-    "R095": "desserts",
-    "R096": "seafood",
-    "R097": "aloo-paratha",
-    "R098": "south-indian",
-    "R099": "seafood",
-    "R100": "chicken-biryani",
-    "R101": "street-food",
-    "R102": "healthy",
-    "R103": "desserts",
-    "R104": "seafood",
-    "R105": "north-indian",
-    "R106": "healthy",
-    "R107": "chinese",
-    "R108": "biryani",
-    "R109": "street-food",
-    "R110": "healthy",
-    "R111": "desserts",
-    "R112": "seafood",
-    "R113": "butter-chicken",
-    "R114": "south-indian",
-    "R115": "chinese",
-    "R116": "biryani",
-    "R117": "street-food",
-    "R118": "healthy",
-    "R119": "desserts",
-    "R120": "chinese"
+    "R001": "rest-r001",
+    "R002": "rest-r002",
+    "R003": "rest-r003",
+    "R004": "rest-r004",
+    "R005": "rest-r005",
+    "R006": "rest-r006",
+    "R007": "rest-r007",
+    "R008": "rest-r008",
+    "R009": "rest-r009",
+    "R010": "rest-r010",
+    "R011": "rest-r011",
+    "R012": "rest-r012",
+    "R013": "rest-r013",
+    "R014": "rest-r014",
+    "R015": "rest-r015",
+    "R016": "rest-r016",
+    "R017": "rest-r017",
+    "R018": "rest-r018",
+    "R019": "rest-r019",
+    "R020": "rest-r020",
+    "R021": "rest-r021",
+    "R022": "rest-r022",
+    "R023": "rest-r023",
+    "R025": "rest-r025",
+    "R026": "rest-r026",
+    "R027": "rest-r027",
+    "R028": "rest-r028",
+    "R029": "rest-r029",
+    "R030": "rest-r030",
+    "R031": "rest-r031",
+    "R033": "rest-r033",
+    "R034": "rest-r034",
+    "R035": "rest-r035",
+    "R036": "rest-r036",
+    "R037": "rest-r037",
+    "R038": "rest-r038",
+    "R039": "rest-r039",
+    "R041": "rest-r041",
+    "R042": "rest-r042",
+    "R043": "rest-r043",
+    "R044": "rest-r044",
+    "R045": "rest-r045",
+    "R046": "rest-r046",
+    "R047": "rest-r047",
+    "R049": "rest-r049",
+    "R050": "rest-r050",
+    "R051": "rest-r051",
+    "R052": "rest-r052",
+    "R053": "rest-r053",
+    "R054": "rest-r054",
+    "R055": "rest-r055",
+    "R057": "rest-r057",
+    "R058": "rest-r058",
+    "R059": "rest-r059",
+    "R060": "rest-r060",
+    "R061": "rest-r061",
+    "R062": "rest-r062",
+    "R063": "rest-r063",
+    "R064": "rest-r064",
+    "R065": "rest-r065",
+    "R066": "rest-r066",
+    "R067": "rest-r067",
+    "R068": "rest-r068",
+    "R069": "rest-r069",
+    "R070": "rest-r070",
+    "R071": "rest-r071",
+    "R073": "rest-r073",
+    "R074": "rest-r074",
+    "R075": "rest-r075",
+    "R076": "rest-r076",
+    "R077": "rest-r077",
+    "R078": "rest-r078",
+    "R079": "rest-r079",
+    "R081": "rest-r081",
+    "R082": "rest-r082",
+    "R083": "rest-r083",
+    "R084": "rest-r084",
+    "R085": "rest-r085",
+    "R086": "rest-r086",
+    "R087": "rest-r087",
+    "R089": "rest-r089",
+    "R090": "rest-r090",
+    "R091": "rest-r091",
+    "R092": "rest-r092",
+    "R093": "rest-r093",
+    "R094": "rest-r094",
+    "R095": "rest-r095",
+    "R097": "rest-r097",
+    "R098": "rest-r098",
+    "R100": "rest-r100",
+    "R101": "rest-r101",
+    "R102": "rest-r102",
+    "R103": "rest-r103",
+    "R105": "rest-r105",
+    "R106": "rest-r106",
+    "R107": "rest-r107",
+    "R108": "rest-r108",
+    "R109": "rest-r109",
+    "R110": "rest-r110",
+    "R111": "rest-r111",
+    "R113": "rest-r113",
+    "R114": "rest-r114",
+    "R115": "rest-r115",
+    "R116": "rest-r116",
+    "R117": "rest-r117",
+    "R118": "rest-r118",
+    "R119": "rest-r119",
+    "R120": "rest-r120",
+    "R024": "rest-r024",
+    "R032": "rest-r032",
+    "R040": "rest-r040",
+    "R048": "rest-r048",
+    "R056": "rest-r056",
+    "R072": "rest-r072",
+    "R080": "rest-r080",
+    "R088": "rest-r088",
+    "R096": "rest-r096",
+    "R099": "rest-r099",
+    "R104": "rest-r104",
+    "R112": "rest-r112"
   },
   "dish_mappings": {
     "mysore masala dosa||veg": {
-      "asset": "south-indian",
+      "asset": "mysore-masala-dosa",
       "tier": "exact"
     },
     "chettinad chicken||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chettinad-chicken",
+      "tier": "exact"
     },
     "rava upma||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rava-upma",
+      "tier": "exact"
     },
     "idli sambar||veg": {
-      "asset": "south-indian",
+      "asset": "idli-sambar",
       "tier": "exact"
     },
     "medu vada||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "medu-vada",
+      "tier": "exact"
     },
     "masala dosa (regular)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "masala-dosa",
+      "tier": "equivalent"
     },
     "rava upma (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rava-upma",
+      "tier": "equivalent"
     },
     "lemon rice (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "lemon-rice",
+      "tier": "equivalent"
     },
     "idli sambar (combo)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "idli-sambar",
+      "tier": "equivalent"
     },
     "mysore masala dosa (special)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "mysore-masala-dosa",
+      "tier": "equivalent"
     },
     "idli sambar (regular)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "idli-sambar",
+      "tier": "equivalent"
     },
     "chettinad chicken (special)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chettinad-chicken",
+      "tier": "equivalent"
     },
     "lemon rice (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "lemon-rice",
+      "tier": "equivalent"
     },
     "medu vada (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "medu-vada",
+      "tier": "equivalent"
     },
     "masala dosa (combo)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "masala-dosa",
+      "tier": "equivalent"
     },
     "masala dosa (special)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "masala-dosa",
+      "tier": "equivalent"
     },
     "medu vada (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "medu-vada",
+      "tier": "equivalent"
     },
     "lemon rice (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "lemon-rice",
+      "tier": "equivalent"
     },
     "mysore masala dosa (large)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "mysore-masala-dosa",
+      "tier": "equivalent"
     },
     "lemon rice||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "lemon-rice",
+      "tier": "exact"
     },
     "rava upma (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rava-upma",
+      "tier": "equivalent"
     },
     "rava upma (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rava-upma",
+      "tier": "equivalent"
     },
     "idli sambar (special)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "idli-sambar",
+      "tier": "equivalent"
     },
     "chettinad chicken (large)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chettinad-chicken",
+      "tier": "equivalent"
     },
     "lemon rice (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "lemon-rice",
+      "tier": "equivalent"
     },
     "idli sambar (large)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "idli-sambar",
+      "tier": "equivalent"
     },
     "mysore masala dosa (regular)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "mysore-masala-dosa",
+      "tier": "equivalent"
     },
     "medu vada (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "medu-vada",
+      "tier": "equivalent"
     },
     "veg manchurian||veg": {
-      "asset": "chinese",
+      "asset": "veg-manchurian",
       "tier": "exact"
     },
     "kung pao chicken||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "kung-pao-chicken",
+      "tier": "exact"
     },
     "chilli paneer||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chilli-paneer",
+      "tier": "exact"
     },
     "schezwan fried rice||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "schezwan-fried-rice",
+      "tier": "exact"
     },
     "egg fried rice||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-fried-rice",
+      "tier": "exact"
     },
     "veg hakka noodles (combo)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-hakka-noodles",
+      "tier": "equivalent"
     },
     "veg hakka noodles (large)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-hakka-noodles",
+      "tier": "equivalent"
     },
     "egg fried rice (special)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-fried-rice",
+      "tier": "equivalent"
     },
     "veg manchurian (regular)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-manchurian",
+      "tier": "equivalent"
     },
     "kung pao chicken (combo)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "kung-pao-chicken",
+      "tier": "equivalent"
     },
     "schezwan fried rice (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "schezwan-fried-rice",
+      "tier": "equivalent"
     },
     "schezwan fried rice (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "schezwan-fried-rice",
+      "tier": "equivalent"
     },
     "kung pao chicken (large)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "kung-pao-chicken",
+      "tier": "equivalent"
     },
     "egg fried rice (large)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-fried-rice",
+      "tier": "equivalent"
     },
     "egg fried rice (combo)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-fried-rice",
+      "tier": "equivalent"
     },
     "veg manchurian (special)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-manchurian",
+      "tier": "equivalent"
     },
     "chilli paneer (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chilli-paneer",
+      "tier": "equivalent"
     },
     "kung pao chicken (special)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "kung-pao-chicken",
+      "tier": "equivalent"
     },
     "chilli paneer (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chilli-paneer",
+      "tier": "equivalent"
     },
     "veg manchurian (combo)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-manchurian",
+      "tier": "equivalent"
     },
     "paneer biryani||veg": {
-      "asset": "biryani",
+      "asset": "paneer-biryani",
       "tier": "exact"
     },
     "egg biryani||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-biryani",
+      "tier": "exact"
     },
     "veg dum biryani||veg": {
-      "asset": "biryani",
+      "asset": "veg-dum-biryani",
       "tier": "exact"
     },
     "egg biryani (regular)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-biryani",
+      "tier": "equivalent"
     },
     "mutton biryani (large)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "mutton-biryani",
+      "tier": "equivalent"
     },
     "hyderabadi chicken biryani (combo)||nonveg": {
       "asset": "chicken-biryani",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "veg dum biryani (special)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "veg-dum-biryani",
+      "tier": "equivalent"
     },
     "veg dum biryani (large)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "veg-dum-biryani",
+      "tier": "equivalent"
     },
     "mutton biryani (combo)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "mutton-biryani",
+      "tier": "equivalent"
     },
     "paneer biryani (special)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "paneer-biryani",
+      "tier": "equivalent"
     },
     "paneer biryani (combo)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "paneer-biryani",
+      "tier": "equivalent"
     },
     "hyderabadi chicken biryani (large)||nonveg": {
       "asset": "chicken-biryani",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "veg dum biryani (regular)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "veg-dum-biryani",
+      "tier": "equivalent"
     },
     "mutton biryani (special)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "mutton-biryani",
+      "tier": "equivalent"
     },
     "egg biryani (special)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-biryani",
+      "tier": "equivalent"
     },
     "paneer biryani (large)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "paneer-biryani",
+      "tier": "equivalent"
     },
     "egg biryani (combo)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-biryani",
+      "tier": "equivalent"
     },
     "pav bhaji||veg": {
-      "asset": "street-food",
-      "tier": "equivalent"
+      "asset": "pav-bhaji",
+      "tier": "exact"
     },
     "vada pav||veg": {
-      "asset": "street-food",
-      "tier": "equivalent"
+      "asset": "vada-pav",
+      "tier": "exact"
     },
     "pani puri||veg": {
-      "asset": "street-food",
-      "tier": "equivalent"
+      "asset": "pani-puri",
+      "tier": "exact"
     },
     "dabeli||veg": {
-      "asset": "street-food",
-      "tier": "equivalent"
+      "asset": "dabeli",
+      "tier": "exact"
     },
     "bhel puri||veg": {
-      "asset": "street-food",
-      "tier": "equivalent"
+      "asset": "bhel-puri",
+      "tier": "exact"
     },
     "dabeli (large)||veg": {
-      "asset": "street-food",
+      "asset": "dabeli",
       "tier": "equivalent"
     },
     "dabeli (special)||veg": {
-      "asset": "street-food",
+      "asset": "dabeli",
       "tier": "equivalent"
     },
     "vada pav (regular)||veg": {
-      "asset": "street-food",
+      "asset": "vada-pav",
       "tier": "equivalent"
     },
     "bhel puri (combo)||veg": {
-      "asset": "street-food",
+      "asset": "bhel-puri",
       "tier": "equivalent"
     },
     "pani puri (large)||veg": {
-      "asset": "street-food",
+      "asset": "pani-puri",
       "tier": "equivalent"
     },
     "pav bhaji (combo)||veg": {
-      "asset": "street-food",
+      "asset": "pav-bhaji",
       "tier": "equivalent"
     },
     "bhel puri (large)||veg": {
-      "asset": "street-food",
+      "asset": "bhel-puri",
       "tier": "equivalent"
     },
     "chicken kathi roll (large)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chicken-kathi-roll",
+      "tier": "equivalent"
     },
     "pani puri (regular)||veg": {
-      "asset": "street-food",
+      "asset": "pani-puri",
       "tier": "equivalent"
     },
     "vada pav (special)||veg": {
-      "asset": "street-food",
+      "asset": "vada-pav",
       "tier": "equivalent"
     },
     "pav bhaji (regular)||veg": {
-      "asset": "street-food",
+      "asset": "pav-bhaji",
       "tier": "equivalent"
     },
     "sprouts chaat||veg": {
-      "asset": "healthy",
-      "tier": "equivalent"
+      "asset": "sprouts-chaat",
+      "tier": "exact"
     },
     "paneer tikka salad||veg": {
-      "asset": "healthy",
+      "asset": "paneer-tikka-salad",
       "tier": "exact"
     },
     "millet khichdi||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "millet-khichdi",
+      "tier": "exact"
     },
     "millet khichdi (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "millet-khichdi",
+      "tier": "equivalent"
     },
     "sprouts chaat (combo)||veg": {
-      "asset": "healthy",
+      "asset": "sprouts-chaat",
       "tier": "equivalent"
     },
     "sprouts chaat (special)||veg": {
-      "asset": "healthy",
+      "asset": "sprouts-chaat",
       "tier": "equivalent"
     },
     "paneer tikka salad (large)||veg": {
-      "asset": "healthy",
-      "tier": "exact"
+      "asset": "paneer-tikka-salad",
+      "tier": "equivalent"
     },
     "grilled chicken bowl (combo)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "grilled-chicken-bowl",
+      "tier": "equivalent"
     },
     "millet khichdi (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "millet-khichdi",
+      "tier": "equivalent"
     },
     "quinoa salad (regular)||veg": {
-      "asset": "healthy",
+      "asset": "quinoa-salad",
       "tier": "equivalent"
     },
     "grilled chicken bowl (regular)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "grilled-chicken-bowl",
+      "tier": "equivalent"
     },
     "paneer tikka salad (regular)||veg": {
-      "asset": "healthy",
-      "tier": "exact"
+      "asset": "paneer-tikka-salad",
+      "tier": "equivalent"
     },
     "grilled chicken bowl (special)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "grilled-chicken-bowl",
+      "tier": "equivalent"
     },
     "grilled chicken bowl (large)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "grilled-chicken-bowl",
+      "tier": "equivalent"
     },
     "quinoa salad (combo)||veg": {
-      "asset": "healthy",
+      "asset": "quinoa-salad",
       "tier": "equivalent"
     },
     "quinoa salad (large)||veg": {
-      "asset": "healthy",
+      "asset": "quinoa-salad",
       "tier": "equivalent"
     },
     "sprouts chaat (large)||veg": {
-      "asset": "healthy",
+      "asset": "sprouts-chaat",
       "tier": "equivalent"
     },
     "paneer tikka salad (special)||veg": {
-      "asset": "healthy",
-      "tier": "exact"
+      "asset": "paneer-tikka-salad",
+      "tier": "equivalent"
     },
     "rasmalai||veg": {
-      "asset": "desserts",
+      "asset": "rasmalai",
       "tier": "exact"
     },
     "fruit custard||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "fruit-custard",
+      "tier": "exact"
     },
     "peanut chikki (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "peanut-chikki",
+      "tier": "equivalent"
     },
     "gulab jamun (regular)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "gulab-jamun",
+      "tier": "equivalent"
     },
     "rasmalai (combo)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "rasmalai",
+      "tier": "equivalent"
     },
     "chocolate brownie (regular)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chocolate-brownie",
+      "tier": "equivalent"
     },
     "rasmalai (large)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "rasmalai",
+      "tier": "equivalent"
     },
     "chocolate brownie (combo)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chocolate-brownie",
+      "tier": "equivalent"
     },
     "gulab jamun (large)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "gulab-jamun",
+      "tier": "equivalent"
     },
     "fruit custard (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "fruit-custard",
+      "tier": "equivalent"
     },
     "peanut chikki (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "peanut-chikki",
+      "tier": "equivalent"
     },
     "chocolate brownie (special)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chocolate-brownie",
+      "tier": "equivalent"
     },
     "peanut chikki (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "peanut-chikki",
+      "tier": "equivalent"
     },
     "rasmalai (regular)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "rasmalai",
+      "tier": "equivalent"
     },
     "fruit custard (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "fruit-custard",
+      "tier": "equivalent"
     },
     "chicken kathi roll||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chicken-kathi-roll",
+      "tier": "exact"
     },
     "pav bhaji (special)||veg": {
-      "asset": "street-food",
+      "asset": "pav-bhaji",
       "tier": "equivalent"
     },
     "chicken kathi roll (combo)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chicken-kathi-roll",
+      "tier": "equivalent"
     },
     "pav bhaji (large)||veg": {
-      "asset": "street-food",
+      "asset": "pav-bhaji",
       "tier": "equivalent"
     },
     "chicken kathi roll (regular)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chicken-kathi-roll",
+      "tier": "equivalent"
     },
     "bhel puri (special)||veg": {
-      "asset": "street-food",
+      "asset": "bhel-puri",
       "tier": "equivalent"
     },
     "pani puri (combo)||veg": {
-      "asset": "street-food",
+      "asset": "pani-puri",
       "tier": "equivalent"
     },
     "dabeli (regular)||veg": {
-      "asset": "street-food",
+      "asset": "dabeli",
       "tier": "equivalent"
     },
     "vada pav (large)||veg": {
-      "asset": "street-food",
+      "asset": "vada-pav",
       "tier": "equivalent"
     },
     "jeera rice||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "jeera-rice",
+      "tier": "exact"
     },
     "chole bhature||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chole-bhature",
+      "tier": "exact"
     },
     "dal makhani||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "dal-makhani",
+      "tier": "exact"
     },
     "aloo paratha||veg": {
       "asset": "aloo-paratha",
       "tier": "exact"
     },
     "rogan josh||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rogan-josh",
+      "tier": "exact"
     },
     "butter chicken (special)||nonveg": {
       "asset": "butter-chicken",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "paneer butter masala (combo)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "paneer-butter-masala",
+      "tier": "equivalent"
     },
     "aloo paratha (regular)||veg": {
       "asset": "aloo-paratha",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "jeera rice (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "jeera-rice",
+      "tier": "equivalent"
     },
     "dal makhani (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "dal-makhani",
+      "tier": "equivalent"
     },
     "butter chicken (combo)||nonveg": {
       "asset": "butter-chicken",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "kadai paneer (combo)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "kadai-paneer",
+      "tier": "equivalent"
     },
     "rogan josh (special)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rogan-josh",
+      "tier": "equivalent"
     },
     "butter chicken (regular)||nonveg": {
       "asset": "butter-chicken",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "kadai paneer (regular)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "kadai-paneer",
+      "tier": "equivalent"
     },
     "chole bhature (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chole-bhature",
+      "tier": "equivalent"
     },
     "chole bhature (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chole-bhature",
+      "tier": "equivalent"
     },
     "aloo paratha (large)||veg": {
       "asset": "aloo-paratha",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "paneer butter masala (special)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "paneer-butter-masala",
+      "tier": "equivalent"
     },
     "dal makhani (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "dal-makhani",
+      "tier": "equivalent"
     },
     "chettinad chicken (regular)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chettinad-chicken",
+      "tier": "equivalent"
     },
     "mysore masala dosa (combo)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "mysore-masala-dosa",
+      "tier": "equivalent"
     },
     "masala dosa (large)||veg": {
-      "asset": "south-indian",
-      "tier": "exact"
+      "asset": "masala-dosa",
+      "tier": "equivalent"
     },
     "chilli paneer (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chilli-paneer",
+      "tier": "equivalent"
     },
     "veg hakka noodles (regular)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-hakka-noodles",
+      "tier": "equivalent"
     },
     "kung pao chicken (regular)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "kung-pao-chicken",
+      "tier": "equivalent"
     },
     "schezwan fried rice (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "schezwan-fried-rice",
+      "tier": "equivalent"
     },
     "egg fried rice (regular)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-fried-rice",
+      "tier": "equivalent"
     },
     "hyderabadi chicken biryani||nonveg": {
       "asset": "chicken-biryani",
@@ -826,325 +2627,325 @@
     },
     "hyderabadi chicken biryani (regular)||nonveg": {
       "asset": "chicken-biryani",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "paneer biryani (regular)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "paneer-biryani",
+      "tier": "equivalent"
     },
     "mutton biryani (regular)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "mutton-biryani",
+      "tier": "equivalent"
     },
     "egg biryani (large)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "egg-biryani",
+      "tier": "equivalent"
     },
     "dabeli (combo)||veg": {
-      "asset": "street-food",
+      "asset": "dabeli",
       "tier": "equivalent"
     },
     "pani puri (special)||veg": {
-      "asset": "street-food",
+      "asset": "pani-puri",
       "tier": "equivalent"
     },
     "bhel puri (regular)||veg": {
-      "asset": "street-food",
+      "asset": "bhel-puri",
       "tier": "equivalent"
     },
     "grilled chicken bowl||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
-    },
-    "paneer tikka salad (combo)||veg": {
-      "asset": "healthy",
+      "asset": "grilled-chicken-bowl",
       "tier": "exact"
     },
+    "paneer tikka salad (combo)||veg": {
+      "asset": "paneer-tikka-salad",
+      "tier": "equivalent"
+    },
     "millet khichdi (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "millet-khichdi",
+      "tier": "equivalent"
     },
     "veg thali (coastal)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "veg-thali-coastal",
+      "tier": "exact"
     },
     "fish fry||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "fish-fry",
+      "tier": "exact"
     },
     "crab masala||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "crab-masala",
+      "tier": "exact"
     },
     "fish fry (large)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "fish-fry",
+      "tier": "equivalent"
     },
     "veg thali (coastal) (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "veg-thali-coastal",
+      "tier": "equivalent"
     },
     "prawn curry (regular)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "prawn-curry",
+      "tier": "equivalent"
     },
     "crab masala (regular)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "crab-masala",
+      "tier": "equivalent"
     },
     "crab masala (special)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "crab-masala",
+      "tier": "equivalent"
     },
     "prawn curry (large)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "prawn-curry",
+      "tier": "equivalent"
     },
     "fish fry (combo)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "fish-fry",
+      "tier": "equivalent"
     },
     "veg thali (coastal) (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "veg-thali-coastal",
+      "tier": "equivalent"
     },
     "prawn curry (special)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "prawn-curry",
+      "tier": "equivalent"
     },
     "veg thali (coastal) (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "veg-thali-coastal",
+      "tier": "equivalent"
     },
     "fish fry (special)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "fish-fry",
+      "tier": "equivalent"
     },
     "crab masala (combo)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "crab-masala",
+      "tier": "equivalent"
     },
     "fish fry (regular)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "fish-fry",
+      "tier": "equivalent"
     },
     "crab masala (large)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "crab-masala",
+      "tier": "equivalent"
     },
     "prawn curry||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "prawn-curry",
+      "tier": "exact"
     },
     "veg thali (coastal) (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "veg-thali-coastal",
+      "tier": "equivalent"
     },
     "prawn curry (combo)||nonveg": {
-      "asset": "seafood",
-      "tier": "family"
+      "asset": "prawn-curry",
+      "tier": "equivalent"
     },
     "kadai paneer||veg": {
-      "asset": "north-indian",
+      "asset": "kadai-paneer",
       "tier": "exact"
     },
     "paneer butter masala||veg": {
-      "asset": "north-indian",
+      "asset": "paneer-butter-masala",
       "tier": "exact"
     },
     "chole bhature (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chole-bhature",
+      "tier": "equivalent"
     },
     "kadai paneer (special)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "kadai-paneer",
+      "tier": "equivalent"
     },
     "rogan josh (regular)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rogan-josh",
+      "tier": "equivalent"
     },
     "rogan josh (large)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rogan-josh",
+      "tier": "equivalent"
     },
     "aloo paratha (combo)||veg": {
       "asset": "aloo-paratha",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "dal makhani (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "dal-makhani",
+      "tier": "equivalent"
     },
     "jeera rice (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "jeera-rice",
+      "tier": "equivalent"
     },
     "paneer butter masala (large)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "paneer-butter-masala",
+      "tier": "equivalent"
     },
     "medu vada (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "medu-vada",
+      "tier": "equivalent"
     },
     "veg hakka noodles||veg": {
-      "asset": "chinese",
+      "asset": "veg-hakka-noodles",
       "tier": "exact"
     },
     "veg manchurian (large)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-manchurian",
+      "tier": "equivalent"
     },
     "schezwan fried rice (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "schezwan-fried-rice",
+      "tier": "equivalent"
     },
     "chilli paneer (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chilli-paneer",
+      "tier": "equivalent"
     },
     "mutton biryani||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "mutton-biryani",
+      "tier": "exact"
     },
     "hyderabadi chicken biryani (special)||nonveg": {
       "asset": "chicken-biryani",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "chicken kathi roll (special)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chicken-kathi-roll",
+      "tier": "equivalent"
     },
     "peanut chikki||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "peanut-chikki",
+      "tier": "exact"
     },
     "chocolate brownie (large)||egg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chocolate-brownie",
+      "tier": "equivalent"
     },
     "gulab jamun (combo)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "gulab-jamun",
+      "tier": "equivalent"
     },
     "rasmalai (special)||veg": {
-      "asset": "desserts",
-      "tier": "exact"
+      "asset": "rasmalai",
+      "tier": "equivalent"
     },
     "rogan josh (combo)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "rogan-josh",
+      "tier": "equivalent"
     },
     "butter chicken (large)||nonveg": {
       "asset": "butter-chicken",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "paneer butter masala (regular)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "paneer-butter-masala",
+      "tier": "equivalent"
     },
     "masala dosa||veg": {
-      "asset": "south-indian",
+      "asset": "masala-dosa",
       "tier": "exact"
     },
     "rava upma (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
-    },
-    "chettinad chicken (combo)||nonveg": {
-      "asset": null,
-      "tier": "placeholder"
-    },
-    "quinoa salad||veg": {
-      "asset": "healthy",
+      "asset": "rava-upma",
       "tier": "equivalent"
     },
+    "chettinad chicken (combo)||nonveg": {
+      "asset": "chettinad-chicken",
+      "tier": "equivalent"
+    },
+    "quinoa salad||veg": {
+      "asset": "quinoa-salad",
+      "tier": "exact"
+    },
     "millet khichdi (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "millet-khichdi",
+      "tier": "equivalent"
     },
     "gulab jamun||veg": {
-      "asset": "desserts",
+      "asset": "gulab-jamun",
       "tier": "exact"
     },
     "chocolate brownie||egg": {
-      "asset": null,
-      "tier": "placeholder"
-    },
-    "peanut chikki (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
-    },
-    "fruit custard (combo)||veg": {
-      "asset": null,
-      "tier": "placeholder"
-    },
-    "gulab jamun (special)||veg": {
-      "asset": "desserts",
+      "asset": "chocolate-brownie",
       "tier": "exact"
     },
+    "peanut chikki (special)||veg": {
+      "asset": "peanut-chikki",
+      "tier": "equivalent"
+    },
+    "fruit custard (combo)||veg": {
+      "asset": "fruit-custard",
+      "tier": "equivalent"
+    },
+    "gulab jamun (special)||veg": {
+      "asset": "gulab-jamun",
+      "tier": "equivalent"
+    },
     "dal makhani (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "dal-makhani",
+      "tier": "equivalent"
     },
     "aloo paratha (special)||veg": {
       "asset": "aloo-paratha",
-      "tier": "exact"
+      "tier": "equivalent"
     },
     "jeera rice (special)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "jeera-rice",
+      "tier": "equivalent"
     },
     "veg hakka noodles (special)||veg": {
-      "asset": "chinese",
-      "tier": "exact"
+      "asset": "veg-hakka-noodles",
+      "tier": "equivalent"
     },
     "veg dum biryani (combo)||veg": {
-      "asset": "biryani",
-      "tier": "exact"
+      "asset": "veg-dum-biryani",
+      "tier": "equivalent"
     },
     "vada pav (combo)||veg": {
-      "asset": "street-food",
+      "asset": "vada-pav",
       "tier": "equivalent"
     },
     "quinoa salad (special)||veg": {
-      "asset": "healthy",
+      "asset": "quinoa-salad",
       "tier": "equivalent"
     },
     "fruit custard (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "fruit-custard",
+      "tier": "equivalent"
     },
     "butter chicken||nonveg": {
       "asset": "butter-chicken",
       "tier": "exact"
     },
     "chole bhature (large)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "chole-bhature",
+      "tier": "equivalent"
     },
     "sprouts chaat (regular)||veg": {
-      "asset": "healthy",
+      "asset": "sprouts-chaat",
       "tier": "equivalent"
     },
     "kadai paneer (large)||veg": {
-      "asset": "north-indian",
-      "tier": "exact"
+      "asset": "kadai-paneer",
+      "tier": "equivalent"
     },
     "jeera rice (regular)||veg": {
-      "asset": null,
-      "tier": "placeholder"
+      "asset": "jeera-rice",
+      "tier": "equivalent"
     }
   },
   "stats": {
-    "total_assets": 13,
+    "total_assets": 166,
     "total_restaurants": 120,
-    "unique_restaurant_cover_assets_used": 11,
+    "unique_restaurant_cover_assets_used": 120,
     "unique_dish_variants": 230,
-    "exact": 75,
-    "equivalent": 35,
-    "family": 15,
-    "placeholder": 105
+    "unique_dish_assets_used": 46,
+    "exact": 46,
+    "equivalent": 184,
+    "placeholder": 0
   }
 }

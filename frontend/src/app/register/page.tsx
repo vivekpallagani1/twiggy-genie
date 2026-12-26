@@ -65,7 +65,7 @@ export default function RegisterPage() {
       setColdStartNotice(null);
       setGiftState("revealed");
       setTimeout(() => {
-        router.push("/profile");
+        router.push("/login?registered=1");
       }, 550);
     } catch (err) {
       setColdStartNotice(null);
