@@ -201,7 +201,7 @@ async def main(token: str) -> None:
         async with streamable_http_client(
             "https://twiggy-genie-backend-jtw8.onrender.com/mcp",
             http_client=http_client,
-        ) as (read_stream, write_stream, _):
+        ) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 tools = await session.list_tools()
@@ -241,7 +241,7 @@ The untouched dataset in `data/` represents fictional restaurants and dishes acr
 - **Restaurants**: `120` total (`111` open, `9` closed; `20` per city across Bengaluru, Mumbai, Delhi, Hyderabad, Pune, and Chennai).
 - **Dishes**: `3,000` total (`0` orphaned dishes; `46` base dish identities across `230` size/combo variants).
 - **Quirks Preserved**: `spice_level` spans `0–5` and `price_band` spans `1–3`; `8` prompt-injected restaurant descriptions are retained in `restaurants.description_raw` and excluded from agent-facing projections.
-- **Imagery & Provenance**: `166` local food assets (`46` dish assets covering all `230` variants + `120` unique illustrative restaurant covers) stored in `frontend/public/images/food/` and tracked with license metadata in `frontend/src/lib/imageManifest.json` (original generated assets + freely licensed Wikimedia Commons photography). One dish asset (`quinoa-salad.webp`) currently depicts a quinoa plant rather than a prepared salad bowl.
+- **Imagery & Provenance**: `166` local food assets (`46` dish assets covering all `230` variants + `120` unique illustrative restaurant covers) stored in `frontend/public/images/food/` and tracked with license metadata in `frontend/src/lib/imageManifest.json` (original generated assets + freely licensed Wikimedia Commons photography).
 
 ---
 
@@ -319,4 +319,4 @@ All architectural boundaries, security invariants, database schemas, dataset val
 - **Free-Tier Hosting & AI Quotas**: Render Free spins down when idle, Groq free tier has an `8,000` TPM cap on `openai/gpt-oss-20b`, and Gemini free tier has a `500/day` request cap.
 - **Voice Environment**: Hands-free wake-word recognition depends on browser `SpeechRecognition` support and microphone permissions; desktop speaker echo can still vary by hardware.
 - **Simulated Logistics**: Delivery fees, taxes, courier movement, and payments are simulated.
-- **Future Improvements**: Replace `quinoa-salad.webp` with a prepared quinoa salad photo, add paid-tier LLM burst capacity for uninterrupted multi-turn voice sessions, and integrate real payment/courier webhooks.
+- **Future Improvements**: Add paid-tier LLM burst capacity for uninterrupted multi-turn voice sessions and integrate real payment/courier webhooks.

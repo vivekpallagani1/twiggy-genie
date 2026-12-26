@@ -544,6 +544,8 @@ async def _execute_genie_turn(
             provider = DeterministicTestProvider()
         elif cfg.llm_provider == "gemini":
             provider = GeminiProvider(settings=cfg)
+            if bool(cfg.groq_api_key and cfg.groq_api_key.strip()) and not is_groq_in_cooldown():
+                secondary_provider = GroqProvider(settings=cfg)
         else:
             has_groq = bool(cfg.groq_api_key and cfg.groq_api_key.strip()) and not is_groq_in_cooldown()
             has_gemini = bool(cfg.gemini_api_key and cfg.gemini_api_key.strip()) and not is_gemini_in_cooldown()
