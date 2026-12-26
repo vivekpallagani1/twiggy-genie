@@ -104,18 +104,22 @@ class FakeLLMProvider:
 
 
 def _create_web_user(client: TestClient, *, diet: str = "veg", allergens: list[str] | None = None) -> tuple[dict[str, str], str]:
+    email = f"genie-{uuid4().hex[:10]}@example.com"
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
         json={
-            "email": f"genie-{uuid4().hex[:10]}@example.com",
-            "password": "StrongPassword!123",
+            "email": email,
+            "password": pw,
             "diet": diet,
             "allergens": allergens or ["peanut"],
             "city": "Bengaluru",
         },
     )
     assert reg.status_code == 201
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     addr = client.post(
         "/api/addresses",
         headers=headers,
@@ -647,3 +651,148 @@ def test_genie_chat_track_details_view_menu_and_scroll_intents(
             ev.event == "ui_action" and ev.data.get("type") == "scroll" and ev.data.get("target") == "scroll_top"
             for ev in turn_scroll.events
         )
+
+
+def test_complete_ordering_journey_order_that_confirm_and_goodbye(
+    live_server: tuple[str, TestClient],
+) -> None:
+    """Verify dish highlight nav, Order that -> cart, Make it two, Confirm my order -> tracking, and Bye -> idle."""
+    from app.agent.intent import extract_turn_intent
+
+    idle_intent = extract_turn_intent("Bye, Genie", has_cart_or_selection=False, has_pending_confirmation=False)
+    assert idle_intent.is_idle_or_goodbye is True
+
+    confirm_intent = extract_turn_intent("Confirm my order", has_cart_or_selection=True, has_pending_confirmation=True)
+    assert confirm_intent.is_conversational_approval is True
+
+    base_url, client = live_server
+    headers, user_id = _create_web_user(client, diet="veg")
+    sess_id = client.post("/api/genie/sessions", headers=headers, json={"title": "Full Journey"}).json()["id"]
+
+    with get_session_factory()() as db:
+        dish = db.scalars(
+            select(Dish)
+            .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+            .where(
+                Restaurant.city == "Bengaluru",
+                Restaurant.is_open.is_(True),
+                Dish.veg_type == "veg",
+                Dish.price_paise <= 14000,
+                ~Dish.allergens.contains(["peanut"]),
+            )
+        ).first()
+        assert dish is not None
+        did, rid = dish.id, dish.restaurant_id
+
+    # 1. Search best dish -> navigates to /restaurants/{rid}?dish={did}
+    fake_rec = FakeLLMProvider(
+        [
+            ProviderResponse(text="", tool_calls=[ToolCallRequest(id="t1", name="search_dishes", arguments={"max_price_rupees": 300})]),
+            ProviderResponse(text="I recommend this vegetarian dish under 300 rupees."),
+        ]
+    )
+    # 2. Order that -> add_to_cart -> navigates to /genie (cart)
+    fake_add = FakeLLMProvider(
+        [
+            ProviderResponse(text="", tool_calls=[ToolCallRequest(id="t2", name="add_to_cart", arguments={"dish_id": did, "quantity": 1})]),
+            ProviderResponse(text="Added to your cart!"),
+        ]
+    )
+    # 3. Make it two -> update_cart
+    fake_qty = FakeLLMProvider(
+        [
+            ProviderResponse(text="", tool_calls=[ToolCallRequest(id="t3", name="update_cart", arguments={"dish_id": did, "quantity": 2})]),
+            ProviderResponse(text="Updated quantity to 2."),
+        ]
+    )
+    # 4. Show my order preview -> preview_order
+    fake_prev = FakeLLMProvider(
+        [
+            ProviderResponse(text="", tool_calls=[ToolCallRequest(id="t4", name="preview_order", arguments={})]),
+            ProviderResponse(text="Here is your order preview. Say Confirm my order to place it."),
+        ]
+    )
+
+    with get_session_factory()() as db:
+        user = db.get(User, user_id)
+        assert user is not None
+        sid = __import__("uuid").UUID(sess_id)
+        s_cfg = Settings(agent_mcp_base_url=base_url, gemini_api_key="fake-for-test")
+
+        t1 = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Find the best veg dish under 300", provider_factory=lambda _c: fake_rec, settings=s_cfg))
+        top_rec = t1.context["recommended_dishes"][0]
+        assert any(
+            e.event == "ui_action"
+            and e.data.get("route") == f"/restaurants/{top_rec['restaurant_id']}?dish={top_rec['id']}"
+            for e in t1.events
+        )
+
+        t2 = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Order that", provider_factory=lambda _c: fake_add, settings=s_cfg))
+        assert any(e.event == "ui_action" and e.data.get("target") == "cart" for e in t2.events)
+
+        t3 = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Make it two", provider_factory=lambda _c: fake_qty, settings=s_cfg))
+        assert t3.context["last_selected_item"]["quantity"] == 2
+
+        t4 = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Show my order preview", provider_factory=lambda _c: fake_prev, settings=s_cfg))
+        assert t4.context.get("pending_confirmation_id") is not None
+        assert db.query(Order).filter(Order.user_id == user.id).count() == 0
+
+        # 5. Confirm my order -> trusted placement + automatic navigation to /orders/{order_id}
+        t5 = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Confirm my order", settings=s_cfg))
+        placed_id = t5.context.get("last_order_id")
+        assert placed_id is not None
+        assert db.query(Order).filter(Order.user_id == user.id).count() == 1
+        assert any(e.event == "ui_action" and e.data.get("route") == f"/orders/{placed_id}" for e in t5.events)
+
+        # 6. Bye, Genie -> idle mode without touching order/cart
+        t6 = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Bye, Genie", settings=s_cfg))
+        assert t6.metadata["mode"] == "idle_goodbye"
+
+
+def test_p0_safety_non_approval_commands_never_place_order(live_server: tuple[str, TestClient]) -> None:
+    """With a pending preview, navigation, acks ('Yeah', 'Wait'), and negations must never place an order."""
+    base_url, client = live_server
+    headers, user_id = _create_web_user(client)
+    sess_id = client.post("/api/genie/sessions", headers=headers, json={"title": "P0 Safety"}).json()["id"]
+
+    # Seed cart + preview via REST
+    menu = client.get("/api/restaurants/R001/menu", headers=headers).json()
+    veg_dish = next(d for d in menu["items"] if d["veg_type"] == "veg")
+    client.post("/api/cart/items", headers=headers, json={"dish_id": veg_dish["id"], "quantity": 1}).raise_for_status()
+    prev = client.post("/api/orders/preview", headers=headers, json={}).json()
+    assert prev["confirmation_id"]
+
+    fake_prev = FakeLLMProvider([
+        ProviderResponse(text="", tool_calls=[ToolCallRequest(id="tp", name="preview_order", arguments={})]),
+        ProviderResponse(text="Order preview ready."),
+    ])
+
+    with get_session_factory()() as db:
+        user = db.get(User, user_id)
+        assert user is not None
+        sid = __import__("uuid").UUID(sess_id)
+        s_cfg = Settings(agent_mcp_base_url=base_url, gemini_api_key="fake-for-test")
+
+        # Bind pending confirmation into session context
+        t_prev = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Preview my order", provider_factory=lambda _c: fake_prev, settings=s_cfg))
+        assert t_prev.context.get("pending_confirmation_id")
+
+        for unsafe_cmd in [
+            "Navigate to Gini Chart Page",
+            "Open my profile",
+            "Yeah",
+            "Wait",
+            "Show restaurants",
+            "Do not place my order",
+            "Cancel that instruction",
+            "Go idle",
+        ]:
+            res = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message=unsafe_cmd, provider_factory=lambda _c: FakeLLMProvider([ProviderResponse(text="Okay.")]), settings=s_cfg))
+            assert db.query(Order).filter(Order.user_id == user.id).count() == 0, f"Order placed unexpectedly by: {unsafe_cmd}"
+            if unsafe_cmd == "Navigate to Gini Chart Page":
+                assert any(e.event == "ui_action" and e.data.get("route") == "/genie" for e in res.events)
+
+        # Explicit confirmation places exactly 1 order
+        t_ok = asyncio.run(orchestrator.run_genie_turn(db, user=user, session_id=sid, message="Confirm my order", settings=s_cfg))
+        assert t_ok.context.get("last_order_id") is not None
+        assert db.query(Order).filter(Order.user_id == user.id).count() == 1

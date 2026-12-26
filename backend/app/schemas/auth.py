@@ -103,6 +103,11 @@ class AuthUserSummary(BaseModel):
     created_at: datetime
 
 
+class RegisterResponse(BaseModel):
+    message: str
+    user: AuthUserSummary
+
+
 class AuthTokenResponse(BaseModel):
     access_token: str
     refresh_token: str | None = None

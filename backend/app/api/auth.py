@@ -19,6 +19,7 @@ from app.schemas.auth import (
     LogoutRequest,
     RefreshRequest,
     RegisterRequest,
+    RegisterResponse,
 )
 from app.services import auth_service
 
@@ -79,19 +80,16 @@ def _enforce_cookie_csrf_origin(request: Request) -> None:
             )
 
 
-@router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 def register(
     request: Request,
     response: Response,
     payload: RegisterRequest,
     session: Session = Depends(get_db),
-) -> AuthTokenResponse:
+) -> RegisterResponse:
     enforce_auth_rate_limit(request, bucket="auth:register")
-    result = auth_service.register_user(session, payload)
-    _set_refresh_cookie(response, result.refresh_token or "")
-    if request.headers.get("x-refresh-mode", "").lower() == "cookie":
-        result.refresh_token = None
-    return result
+    _clear_refresh_cookie(response)
+    return auth_service.register_user(session, payload)
 
 
 @router.post("/login", response_model=AuthTokenResponse, status_code=status.HTTP_200_OK)

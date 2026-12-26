@@ -86,6 +86,24 @@ def _convert_json_schema_to_gemini(schema: dict[str, Any]) -> dict[str, Any]:
 
 _DECL_CACHE: dict[tuple[str, ...], list[types.FunctionDeclaration]] = {}
 
+# Bounded in-process cooldown when Gemini returns 429 RESOURCE_EXHAUSTED so we don't
+# repeatedly hammer an exhausted quota or stall requests for 20-30s.
+_GEMINI_COOLDOWN_UNTIL: float = 0.0
+
+
+def is_gemini_in_cooldown() -> bool:
+    return time.monotonic() < _GEMINI_COOLDOWN_UNTIL
+
+
+def mark_gemini_cooldown(seconds: float = 300.0) -> None:
+    global _GEMINI_COOLDOWN_UNTIL
+    _GEMINI_COOLDOWN_UNTIL = max(_GEMINI_COOLDOWN_UNTIL, time.monotonic() + seconds)
+
+
+def clear_gemini_cooldown() -> None:
+    global _GEMINI_COOLDOWN_UNTIL
+    _GEMINI_COOLDOWN_UNTIL = 0.0
+
 
 def convert_tools_to_gemini_declarations(
     tools: list[ToolDeclaration],
@@ -120,7 +138,10 @@ class GeminiProvider:
                 code="PROVIDER_UNAVAILABLE",
                 message="Gemini API key is not configured. Set GEMINI_API_KEY to enable Genie chat.",
             )
-        self._client = genai.Client(api_key=self._settings.gemini_api_key.strip())
+        self._client = genai.Client(
+            api_key=self._settings.gemini_api_key.strip(),
+            http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1)),
+        )
         self._model = self._settings.gemini_model
 
     def _build_contents(self, messages: list[dict[str, Any]]) -> list[types.Content]:
@@ -177,7 +198,14 @@ class GeminiProvider:
         )
         contents = self._build_contents(messages)
 
-        max_attempts = 3
+        if is_gemini_in_cooldown():
+            raise AppError(
+                status_code=429,
+                code="PROVIDER_RATE_LIMITED",
+                message="Gemini API quota cooldown active; using deterministic fallback.",
+            )
+
+        max_attempts = 2
         last_exc: Exception | None = None
         start = time.monotonic()
 
@@ -203,15 +231,18 @@ class GeminiProvider:
             except genai_errors.APIError as exc:
                 last_exc = exc
                 status_code = getattr(exc, "code", None)
-                if status_code in (429, 500, 502, 503, 504) and attempt < max_attempts - 1:
-                    await asyncio.sleep(2.0 * (2**attempt) if status_code == 429 else 0.5 * (2**attempt))
-                    continue
                 if status_code == 429:
+                    msg_low = str(exc).lower()
+                    cooldown_s = 600.0 if ("perday" in msg_low or "per day" in msg_low or "resource_exhausted" in msg_low) else 60.0
+                    mark_gemini_cooldown(cooldown_s)
                     raise AppError(
                         status_code=429,
                         code="PROVIDER_RATE_LIMITED",
                         message="Gemini API quota or rate limit exceeded. Please retry shortly.",
                     ) from exc
+                if status_code in (500, 502, 503, 504) and attempt < max_attempts - 1:
+                    await asyncio.sleep(0.5 * (2**attempt))
+                    continue
                 raise AppError(
                     status_code=502,
                     code="PROVIDER_ERROR",

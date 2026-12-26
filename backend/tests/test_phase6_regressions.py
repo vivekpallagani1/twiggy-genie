@@ -112,13 +112,17 @@ def test_incremental_sse_streaming_emits_tool_start_before_tool_end_completes() 
             seed_catalogue(db, get_settings().data_dir)
 
     client = TestClient(create_app())
+    email = f"sse-{uuid4().hex[:8]}@example.com"
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
-        json={"email": f"sse-{uuid4().hex[:8]}@example.com", "password": "StrongPassword!123", "city": "Bengaluru"},
+        json={"email": email, "password": pw, "city": "Bengaluru"},
     )
     assert reg.status_code == 201
-    user_id = reg.json()["user"]["id"]
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    user_id = login.json()["user"]["id"]
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     sess_id = client.post("/api/genie/sessions", headers=headers).json()["id"]
 
     class _TwoStepProvider:
@@ -170,11 +174,15 @@ def test_incremental_sse_streaming_emits_tool_start_before_tool_end_completes() 
 def test_stale_approval_confirmation_id_rejected() -> None:
     require_test_postgres()
     client = TestClient(create_app())
+    email = f"stale-{uuid4().hex[:8]}@example.com"
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
-        json={"email": f"stale-{uuid4().hex[:8]}@example.com", "password": "StrongPassword!123", "city": "Bengaluru"},
+        json={"email": email, "password": pw, "city": "Bengaluru"},
     )
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    assert reg.status_code == 201
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     sess_id = client.post("/api/genie/sessions", headers=headers).json()["id"]
 
     # Without pending confirmation, approve fails with 409 CONFIRMATION_REQUIRED

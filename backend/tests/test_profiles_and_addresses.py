@@ -28,11 +28,13 @@ def client() -> TestClient:
 
 
 def _register_user(client: TestClient, prefix: str = "prof") -> tuple[dict[str, str], dict]:
+    email = f"{prefix}-{uuid4().hex[:10]}@example.com"
+    pw = "StrongPassword!123"
     resp = client.post(
         "/api/auth/register",
         json={
-            "email": f"{prefix}-{uuid4().hex[:10]}@example.com",
-            "password": "StrongPassword!123",
+            "email": email,
+            "password": pw,
             "full_name": "Profile User",
             "diet": "veg",
             "allergens": ["peanut"],
@@ -41,7 +43,9 @@ def _register_user(client: TestClient, prefix: str = "prof") -> tuple[dict[str, 
         },
     )
     assert resp.status_code == 201
-    token = resp.json()["access_token"]
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}, resp.json()["user"]
 
 

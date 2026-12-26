@@ -29,6 +29,7 @@ from app.schemas.auth import (
     EvalTokenResponse,
     LoginRequest,
     RegisterRequest,
+    RegisterResponse,
 )
 
 
@@ -85,8 +86,7 @@ def _issue_web_token_pair(
     return response, str(token_row.id)
 
 
-def register_user(session: Session, payload: RegisterRequest) -> AuthTokenResponse:
-    settings = get_settings()
+def register_user(session: Session, payload: RegisterRequest) -> RegisterResponse:
     repo = UserRepository(session)
 
     if repo.get_by_email(payload.email) is not None:
@@ -114,9 +114,6 @@ def register_user(session: Session, payload: RegisterRequest) -> AuthTokenRespon
             default_budget_paise=budget_paise,
             is_eval_user=False,
         )
-        token_response, _ = _issue_web_token_pair(
-            session=session, user=user, settings=settings
-        )
         repo.write_audit_log(
             user_id=user.id,
             action="AUTH_REGISTER",
@@ -126,7 +123,10 @@ def register_user(session: Session, payload: RegisterRequest) -> AuthTokenRespon
             resource_id=str(user.id),
         )
         session.commit()
-        return token_response
+        return RegisterResponse(
+            message="Your account has been created successfully. Please log in to continue.",
+            user=to_auth_user_summary(user),
+        )
     except IntegrityError as exc:
         session.rollback()
         raise AppError(

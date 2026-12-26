@@ -39,18 +39,22 @@ def seeded_client() -> TestClient:
 def _setup_user_with_cart(
     client: TestClient, *, min_price_paise: int = 10000, max_price_paise: int = 50000, qty: int = 1
 ) -> tuple[dict[str, str], str, str, str]:
+    email = f"ord-{uuid4().hex[:10]}@example.com"
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
         json={
-            "email": f"ord-{uuid4().hex[:10]}@example.com",
-            "password": "StrongPassword!123",
+            "email": email,
+            "password": pw,
             "diet": "veg",
             "allergens": ["peanut"],
             "city": "Bengaluru",
         },
     )
     assert reg.status_code == 201
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     addr = client.post(
         "/api/addresses",
         headers=headers,
@@ -292,12 +296,16 @@ def test_restart_safe_lifecycle_simulator_and_cancellation(seeded_client: TestCl
 
 
 def test_cookie_refresh_rejects_cross_origin_csrf(seeded_client: TestClient) -> None:
+    email = f"csrf-{uuid4().hex[:8]}@example.com"
+    pw = "StrongPassword!123"
     reg = seeded_client.post(
         "/api/auth/register",
-        json={"email": f"csrf-{uuid4().hex[:8]}@example.com", "password": "StrongPassword!123"},
+        json={"email": email, "password": pw},
     )
     assert reg.status_code == 201
-    cookie_val = reg.cookies.get(get_settings().refresh_cookie_name)
+    login = seeded_client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    cookie_val = login.cookies.get(get_settings().refresh_cookie_name)
     assert cookie_val is not None
 
     evil = seeded_client.post(

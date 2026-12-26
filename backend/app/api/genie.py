@@ -266,17 +266,45 @@ async def transcribe_voice_command(
         )
 
     settings = get_settings()
+
+    from app.agent.providers.groq import is_groq_whisper_in_cooldown, transcribe_audio_with_groq
+
+    if settings.groq_api_key and not is_groq_whisper_in_cooldown():
+        try:
+            return await transcribe_audio_with_groq(
+                raw_bytes=raw_bytes,
+                mime_type=raw_mime,
+                language=language,
+                settings=settings,
+            )
+        except AppError as exc:
+            if exc.code not in ("PROVIDER_RATE_LIMITED", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE"):
+                raise
+
     if not settings.gemini_api_key:
         raise AppError(
             status_code=503,
             code="PROVIDER_UNAVAILABLE",
-            message="Gemini transcription is not configured.",
+            message="Voice transcription is not configured.",
         )
 
     from google import genai
+    from google.genai import errors as genai_errors
     from google.genai import types
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    from app.agent.providers.gemini import is_gemini_in_cooldown, mark_gemini_cooldown
+
+    if is_gemini_in_cooldown():
+        raise AppError(
+            status_code=429,
+            code="PROVIDER_RATE_LIMITED",
+            message="Voice transcription is temporarily unavailable due to AI quota limits. Please use browser speech recognition or type your command.",
+        )
+
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1)),
+    )
     prompt = (
         f"Transcribe this short Indian-English food-ordering voice command verbatim (locale: {language}). "
         "Common app terms: Genie Chat, Track and Details, View Menu, Order History, Restaurants, Profile, Cart, Checkout. "
@@ -286,13 +314,28 @@ async def transcribe_voice_command(
         "If the audio contains only silence, background noise, or unintelligible speech, return an empty string. "
         "Do NOT invent or force unrelated words. Return ONLY the spoken transcript text with no quotes or commentary."
     )
-    resp = await client.aio.models.generate_content(
-        model=settings.gemini_model,
-        contents=[
-            types.Part.from_bytes(data=raw_bytes, mime_type=raw_mime),
-            prompt,
-        ],
-    )
+    try:
+        resp = await client.aio.models.generate_content(
+            model=settings.gemini_model,
+            contents=[
+                types.Part.from_bytes(data=raw_bytes, mime_type=raw_mime),
+                prompt,
+            ],
+        )
+    except genai_errors.APIError as exc:
+        status_code = getattr(exc, "code", None)
+        if status_code == 429:
+            mark_gemini_cooldown(600.0)
+            raise AppError(
+                status_code=429,
+                code="PROVIDER_RATE_LIMITED",
+                message="Voice transcription is temporarily unavailable due to AI quota limits. Please use browser speech recognition or type your command.",
+            ) from exc
+        raise AppError(
+            status_code=503,
+            code="PROVIDER_UNAVAILABLE",
+            message="Voice transcription service is temporarily unavailable.",
+        ) from exc
     transcript = (resp.text or "").strip().strip('"').strip("'")
     lowered = transcript.lower()
     if lowered in {"", "[silence]", "(silence)", "[inaudible]", "(inaudible)", "[noise]", "(noise)", "none"}:

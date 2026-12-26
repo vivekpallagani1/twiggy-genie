@@ -141,7 +141,19 @@ _EXPLICIT_CLEAR_CART_RE = re.compile(
     re.IGNORECASE,
 )
 _APPROVAL_YES_RE = re.compile(
-    r"^\s*(?:yes|yep|yeah|confirm|confirmed|approve|approved|go\s+ahead|place\s+(?:the\s+)?order|proceed|haan\s+confirm)\s*[!.]*\s*$",
+    r"^\s*(?:confirm(?:\s+(?:my|the)\s+order)?|yes,?\s*confirm(?:\s+it|\s+my\s+order)?|confirmed|approve|approved|go\s+ahead\s+and\s+(?:confirm|place\s+it)|place\s+(?:the|my)\s+order|haan\s+confirm)\s*[!.]*\s*$",
+    re.IGNORECASE,
+)
+_IDLE_GOODBYE_RE = re.compile(
+    r"^\s*(?:(?:hey|hi|ok(?:ay)?)\s+(?:genie|jeanie|geni|gini)[,\s.:;!-]*)?(?:go\s+to\s+(?:idle|ideal)(?:\s+mode)?|go\s+(?:idle|ideal)|bye(?:[,\s]+genie)?|goodbye(?:[,\s]+genie)?|that(?:'s|\s+is)\s+all|thank\s+you,?\s*genie|talk\s+to\s+you\s+later|go\s+to\s+sleep|return\s+to\s+standby)\s*[!.]*\s*$",
+    re.IGNORECASE,
+)
+_ACK_ONLY_RE = re.compile(
+    r"^\s*(?:yeah|yes|yep|yup|ok|okay|sure|alright|all\s+right|got\s+it|cool|fine|right|thanks|thank\s+you)\s*[!.]*\s*$",
+    re.IGNORECASE,
+)
+_PAUSE_WAIT_RE = re.compile(
+    r"^\s*(?:wait|hold\s+on|one\s+second|one\s+moment|hang\s+on|just\s+a\s+second|ruko)\s*[!.]*\s*$",
     re.IGNORECASE,
 )
 _AMBIGUOUS_GENERIC_RE = re.compile(
@@ -208,7 +220,7 @@ _NAV_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "genie",
         "/genie",
         re.compile(
-            r"\b(?:open|go\s+to|take\s+me\s+to|show)\s+(?:the\s+|my\s+)?(?:genie\s+chat|chatbot|ai\s+chat|conversation\s+with\s+genie)\b"
+            r"\b(?:open|go\s+to|take\s+me\s+to|navigate\s+to|show)\s+(?:the\s+|my\s+)?(?:(?:genie|jeanie|geni|gini|g-e)\s+(?:chat|chart)|g-e-chart|chatbot|ai\s+chat|conversation\s+with\s+genie)(?:\s+page)?\b"
             r"|\blet\s+me\s+chat\s+with\s+you\b|\bopen\s+genie\b",
             re.IGNORECASE,
         ),
@@ -277,6 +289,50 @@ class ExtractedTurnIntent:
     requires_tool_answer: bool = False
     preferred_response_language: str | None = None
     restaurant_ordinal: int | None = None
+    is_idle_or_goodbye: bool = False
+    dish_query: str | None = None
+    is_recommendation: bool = False
+
+
+_DISH_STOP_WORDS_RE = re.compile(
+    r"\b(?:hey|genie|suggest|recommend|find|search|open|show|browse|list|get|give|order|add|want|need|craving|like|love|"
+    r"me|my|for|to|of|the|a|an|this|that|some|something|anything|everything|anything|else|"
+    r"best|good|great|tasty|delicious|yummy|nice|popular|top|favorite|favourite|suitable|eligible|"
+    r"food|dish|dishes|meal|meals|item|items|eat|eating|have|having|right|now|today|tonight|please|pls|can|you|could|would|i|i'm|im|i'd|"
+    r"veg|vegetarian|nonveg|non-veg|jain|eggetarian|spicy|mild|hot|medium|"
+    r"under|below|within|less|than|budget|max|maximum|rupees|rs|inr|minutes|mins|min)\b",
+    re.IGNORECASE,
+)
+
+_GENERIC_REC_PHRASES_RE = re.compile(
+    r"\b(?:suggest|recommend|something\s+(?:delicious|tasty|good|nice|spicy|sweet|light|healthy)|"
+    r"best\s+food|what\s+(?:should|can)\s+i\s+(?:eat|order)|surprise\s+me)\b",
+    re.IGNORECASE,
+)
+
+
+def _normalize_safe_phonetics(text: str) -> str:
+    """Normalize common English speech-recognition variants for safe navigation and food search only."""
+    out = re.sub(r"\b(?:biriyani|briyani)\b", "biryani", text, flags=re.IGNORECASE)
+    out = re.sub(r"\boder\b", "order", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b(?:gini|geni|jeanie|g-e)\s+(?:chart|chat)\b|\bg-e-chart\b", "genie chat", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bideal\s+mode\b", "idle mode", out, flags=re.IGNORECASE)
+    return out
+
+
+def _extract_dish_query(text: str) -> tuple[str | None, bool]:
+    """Extract clean dish query (stripped of filler/quantities/budgets) and recommendation flag."""
+    cleaned = _normalize_safe_phonetics(text)
+    cleaned = _TIME_EXPR_RE.sub(" ", cleaned)
+    cleaned = _BUDGET_RE.sub(" ", cleaned)
+    cleaned = _ALLERGEN_CLAUSE_RE.sub(" ", cleaned)
+    cleaned = _SUFFIX_FREE_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = _DISH_STOP_WORDS_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"[^a-zA-Z\s-]", " ", cleaned)
+    dish_q = " ".join(cleaned.split()).strip().lower() or None
+    is_rec = dish_q is None and bool(_GENERIC_REC_PHRASES_RE.search(text))
+    return dish_q, is_rec
 
 
 def _normalize_spoken_numbers(text: str) -> str:
@@ -417,6 +473,7 @@ def extract_turn_intent(
 
     negated_order = bool(_NEGATED_ORDER_RE.search(unquoted))
     is_approval = bool(has_pending_confirmation and not negated_order and _APPROVAL_YES_RE.match(text))
+    is_idle = bool(_IDLE_GOODBYE_RE.match(text))
 
     lang_match = _RESPONSE_LANG_RE.search(text)
     pref_resp_lang: str | None = None
@@ -446,8 +503,14 @@ def extract_turn_intent(
             rest_ordinal = 2
 
     primary_intent = "order_or_recommend"
-    if is_approval:
+    if is_idle:
+        primary_intent = "idle_goodbye"
+    elif is_approval:
         primary_intent = "approve_confirmation"
+    elif _PAUSE_WAIT_RE.match(text):
+        primary_intent = "pause_wait"
+    elif _ACK_ONLY_RE.match(text):
+        primary_intent = "acknowledgement"
     elif explicit_cancel:
         primary_intent = "cancel_order"
     elif explicit_clear:
@@ -488,6 +551,12 @@ def extract_turn_intent(
                 "Which dish would you like me to add or adjust? You don't have any items in your cart yet."
             )
 
+    dish_q, is_rec = _extract_dish_query(unquoted)
+    if qty_requested is None:
+        m_one = re.search(r"\b(?:one|1)\s+(?:[a-z]+\s+){0,3}(?:biryani|dosa|paneer|chicken|mutton|egg|food|dish|meal|thali|curry|rice|noodles|chaat|puri|vada|paratha|brownie|custard|halwa|jamun|rasmalai|salad|khichdi|upma|roll|bowl)\b", lowered)
+        if m_one:
+            qty_requested = 1
+
     return ExtractedTurnIntent(
         max_total_rupees=max_total_rupees,
         max_eta_minutes=max_eta_minutes,
@@ -510,4 +579,7 @@ def extract_turn_intent(
         requires_tool_answer=requires_tool_answer,
         preferred_response_language=pref_resp_lang,
         restaurant_ordinal=rest_ordinal,
+        is_idle_or_goodbye=is_idle,
+        dish_query=dish_q,
+        is_recommendation=is_rec,
     )

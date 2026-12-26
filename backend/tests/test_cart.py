@@ -35,18 +35,22 @@ def seeded_client() -> TestClient:
 def _create_user_with_address(
     client: TestClient, *, diet: str = "veg", allergens: list[str] | None = None, city: str = "Bengaluru"
 ) -> tuple[dict[str, str], str]:
+    email = f"cart-{uuid4().hex[:10]}@example.com"
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
         json={
-            "email": f"cart-{uuid4().hex[:10]}@example.com",
-            "password": "StrongPassword!123",
+            "email": email,
+            "password": pw,
             "diet": diet,
             "allergens": allergens or [],
             "city": city,
         },
     )
     assert reg.status_code == 201
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     addr = client.post(
         "/api/addresses",
         headers=headers,

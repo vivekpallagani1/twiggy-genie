@@ -49,8 +49,9 @@ def test_register_normalizes_email_hashes_argon2id_and_blocks_duplicates(client:
     )
     assert resp.status_code == 201, resp.text
     body = resp.json()
-    assert body["token_type"] == "bearer"
-    assert body["scope"] == "user:web"
+    assert body["message"] == "Your account has been created successfully. Please log in to continue."
+    assert "access_token" not in body
+    assert "refresh_token" not in body
     assert body["user"]["email"] == raw_email.strip().lower()
     assert body["user"]["city"] == "Bengaluru"
     assert body["user"]["allergens"] == ["peanut", "dairy"]
@@ -58,7 +59,7 @@ def test_register_normalizes_email_hashes_argon2id_and_blocks_duplicates(client:
     assert body["user"]["default_budget_rupees"] == 450
     assert "password_hash" not in body["user"]
     assert "password" not in body["user"]
-    assert get_settings().refresh_cookie_name in resp.cookies
+    assert get_settings().refresh_cookie_name not in resp.cookies
 
     with get_session_factory()() as session:
         user = session.get(User, body["user"]["id"])
@@ -145,13 +146,17 @@ def test_login_handles_valid_invalid_unknown_and_disabled_users(client: TestClie
 def test_jwt_validation_rejects_expired_tampered_wrong_claims_and_wrong_scope(
     client: TestClient,
 ) -> None:
+    email = _unique_email("jwt")
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
-        json={"email": _unique_email("jwt"), "password": "StrongPassword!123"},
+        json={"email": email, "password": pw},
     )
     assert reg.status_code == 201
-    user_id = reg.json()["user"]["id"]
-    token = reg.json()["access_token"]
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    user_id = login.json()["user"]["id"]
+    token = login.json()["access_token"]
     cfg = get_settings()
 
     me_ok = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
@@ -213,13 +218,17 @@ def test_jwt_validation_rejects_expired_tampered_wrong_claims_and_wrong_scope(
 
 
 def test_refresh_rotation_reuse_detection_and_logout(client: TestClient) -> None:
+    email = _unique_email("rot")
+    pw = "StrongPassword!123"
     reg = client.post(
         "/api/auth/register",
-        json={"email": _unique_email("rot"), "password": "StrongPassword!123"},
+        json={"email": email, "password": pw},
     )
     assert reg.status_code == 201
-    user_id = reg.json()["user"]["id"]
-    refresh_1 = reg.json()["refresh_token"]
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200
+    user_id = login.json()["user"]["id"]
+    refresh_1 = login.json()["refresh_token"]
 
     # Normal rotation
     rot = client.post("/api/auth/refresh", json={"refresh_token": refresh_1})

@@ -90,8 +90,11 @@ class Settings(BaseSettings):
     eval_rate_limit_max_attempts: int = Field(default=120, ge=1, le=10000)
     eval_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
 
-    # Optional LLM & Agent settings (Phase 5)
-    llm_provider: str | None = "gemini"
+    # Optional LLM & Agent settings (Phase 5 + Groq primary / Gemini secondary)
+    llm_provider: str | None = "groq"
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_whisper_model: str = "whisper-large-v3-turbo"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     agent_max_tool_calls: int = Field(default=12, ge=1, le=30)

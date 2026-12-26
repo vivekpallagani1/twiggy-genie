@@ -18,7 +18,8 @@ from app.agent.mcp_client import GenieMCPClient
 from app.agent.prompts import build_system_instruction
 from app.agent.providers.base import LLMProvider, ToolDeclaration
 from app.agent.providers.deterministic_test import DeterministicTestProvider
-from app.agent.providers.gemini import GeminiProvider
+from app.agent.providers.gemini import GeminiProvider, is_gemini_in_cooldown
+from app.agent.providers.groq import GroqProvider, is_groq_in_cooldown
 from app.agent.tool_policy import filter_authorized_tools, validate_and_harden_tool_call
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
@@ -149,7 +150,7 @@ def _persist_turn_messages(
     return assistant_msg
 
 
-def _build_bounded_history(db: Session, session_id: UUID, limit: int = 6) -> list[dict[str, Any]]:
+def _build_bounded_history(db: Session, session_id: UUID, limit: int = 4) -> list[dict[str, Any]]:
     rows = list(
         db.scalars(
             select(ChatMessage)
@@ -160,6 +161,24 @@ def _build_bounded_history(db: Session, session_id: UUID, limit: int = 6) -> lis
     )
     rows.reverse()
     return [{"role": r.role, "content": r.content} for r in rows]
+
+
+def _select_intent_tools(
+    authorized_tools: list[ToolDeclaration],
+    extracted: Any,
+) -> list[ToolDeclaration]:
+    """Select a focused subset of authorized MCP tools to minimize token overhead."""
+    pi = getattr(extracted, "primary_intent", "order_or_recommend")
+    if pi in ("track_order", "cancel_order"):
+        wanted = {"get_order_history", "track_order", "cancel_order"}
+    elif pi in ("modify_quantity", "clear_cart"):
+        wanted = {"view_cart", "add_to_cart", "update_cart", "remove_from_cart", "clear_cart", "preview_order"}
+    elif getattr(extracted, "navigation_target", None) in ("profile", "preferences", "addresses"):
+        wanted = {"get_profile", "view_cart"}
+    else:
+        wanted = {"search_dishes", "search_restaurants", "get_menu", "add_to_cart", "view_cart", "preview_order"}
+    subset = [t for t in authorized_tools if t.name in wanted]
+    return subset if subset else authorized_tools
 
 
 def _compact_tool_result_for_llm(tool_name: str, result_dict: dict[str, Any]) -> dict[str, Any]:
@@ -181,7 +200,7 @@ def _compact_tool_result_for_llm(tool_name: str, result_dict: dict[str, Any]) ->
                 "is_open": r.get("is_open"),
                 "rating": r.get("rating"),
             }
-        items = result_dict.get("items") or []
+        items = (result_dict.get("items") or [])[:5]
         if tool_name == "search_restaurants":
             compact["items"] = [
                 {
@@ -320,6 +339,33 @@ async def _execute_genie_turn(
             ctx.pop("pending_approval_state", None)
             has_pending_conf = False
 
+        # 0. Explicit goodbye / idle mode (preserves cart & conversation history cleanly).
+        if extracted.is_idle_or_goodbye:
+            idle_reply = "I'm here in standby whenever you need me!"
+            await _emit("text_delta", {"delta": idle_reply})
+            meta = {"mode": "idle_goodbye", "latency_ms": int((time.monotonic() - turn_start) * 1000), "tool_call_count": 0}
+            msg_row = _persist_turn_messages(
+                db,
+                chat_session=chat_session,
+                user_text=message,
+                assistant_text=idle_reply,
+                tool_calls=[],
+                tool_results=[],
+                metadata=meta,
+                new_context=ctx,
+            )
+            await _emit("message_complete", {"message_id": str(msg_row.id), "reply": idle_reply, "metadata": meta})
+            return AgentTurnResult(
+                session_id=session_id,
+                message_id=msg_row.id,
+                reply=idle_reply,
+                tool_calls=[],
+                tool_results=[],
+                context=ctx,
+                metadata=meta,
+                events=events,
+            )
+
         # 1. Trusted conversational approval path (deterministic, never LLM-approved).
         if extracted.is_conversational_approval and pending_conf_id and has_pending_conf:
             approval_res = await _handle_trusted_conversational_approval(
@@ -350,6 +396,54 @@ async def _execute_genie_turn(
             )
 
         # 2. Ambiguous / unknown-allergen clarification short-circuit.
+        if extracted.primary_intent in ("pause_wait", "acknowledgement"):
+            if extracted.primary_intent == "pause_wait":
+                reply_text = "No rush — take your time. Let me know whenever you're ready!"
+            elif ctx.get("pending_confirmation_id"):
+                reply_text = (
+                    "Your order preview is ready below — please say 'Confirm my order' or click "
+                    "**Confirm & Place Order** if you'd like me to place it."
+                )
+            else:
+                reply_text = (
+                    "Got it! Let me know what you'd like to do next — you can ask me to search for a dish, "
+                    "open your cart, or say 'Clear my cart' if you want to switch restaurants."
+                )
+            await _emit("text_delta", {"delta": reply_text})
+            meta = {
+                "model": None,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0,
+                "estimated_cost_usd": 0.0,
+                "is_estimated_cost": True,
+                "tool_call_count": 0,
+                "latency_ms": 0,
+                "provider_latency_ms": 0,
+                "tool_latency_ms": 0,
+            }
+            msg_row = _persist_turn_messages(
+                db,
+                chat_session=chat_session,
+                user_text=message,
+                assistant_text=reply_text,
+                tool_calls=[],
+                tool_results=[],
+                metadata=meta,
+                new_context=ctx,
+            )
+            await _emit("message_complete", {"message_id": str(msg_row.id), "reply": reply_text})
+            return AgentTurnResult(
+                session_id=session_id,
+                message_id=msg_row.id,
+                reply=reply_text,
+                tool_calls=[],
+                tool_results=[],
+                context=ctx,
+                metadata=meta,
+                events=events,
+            )
+
         if extracted.clarification_needed:
             reply_text = extracted.clarification_needed
             ctx["pending_clarification"] = reply_text
@@ -442,13 +536,27 @@ async def _execute_genie_turn(
                 events=events,
             )
 
-        # 3. Provider initialization (fails cleanly with 503 if GEMINI_API_KEY missing).
+        # 3. Provider initialization: Groq primary -> Gemini secondary -> deterministic fallback.
+        secondary_provider: LLMProvider | None = None
         if provider_factory is not None:
             provider = provider_factory(cfg)
         elif cfg.llm_provider == "deterministic_test" and cfg.environment in ("development", "test"):
             provider = DeterministicTestProvider()
-        else:
+        elif cfg.llm_provider == "gemini":
             provider = GeminiProvider(settings=cfg)
+        else:
+            has_groq = bool(cfg.groq_api_key and cfg.groq_api_key.strip()) and not is_groq_in_cooldown()
+            has_gemini = bool(cfg.gemini_api_key and cfg.gemini_api_key.strip()) and not is_gemini_in_cooldown()
+            if has_groq:
+                provider = GroqProvider(settings=cfg)
+                if has_gemini:
+                    secondary_provider = GeminiProvider(settings=cfg)
+            elif cfg.gemini_api_key and cfg.gemini_api_key.strip():
+                provider = GeminiProvider(settings=cfg)
+            elif cfg.groq_api_key and cfg.groq_api_key.strip():
+                provider = GroqProvider(settings=cfg)
+            else:
+                provider = GeminiProvider(settings=cfg)
 
         # 4. Mint short-lived server-controlled agent:internal token for /mcp.
         destructive_ops: list[str] = []
@@ -545,13 +653,78 @@ async def _execute_genie_turn(
         model_name = cfg.gemini_model
         final_text = ""
 
+        llm_tools = _select_intent_tools(authorized_tools, extracted)
         for _iteration in range(cfg.agent_max_iterations):
-            resp = await provider.generate(
-                system_instruction=system_instruction,
-                messages=messages,
-                tools=authorized_tools,
-                timeout_seconds=cfg.agent_request_timeout_seconds,
-            )
+            try:
+                resp = await provider.generate(
+                    system_instruction=system_instruction,
+                    messages=messages,
+                    tools=llm_tools,
+                    timeout_seconds=cfg.agent_request_timeout_seconds,
+                )
+            except AppError as exc:
+                if _iteration == 0 and exc.code in (
+                    "PROVIDER_RATE_LIMITED",
+                    "PROVIDER_TIMEOUT",
+                    "PROVIDER_UNAVAILABLE",
+                ):
+                    if secondary_provider is not None:
+                        try:
+                            resp = await secondary_provider.generate(
+                                system_instruction=system_instruction,
+                                messages=messages,
+                                tools=llm_tools,
+                                timeout_seconds=cfg.agent_request_timeout_seconds,
+                            )
+                            provider = secondary_provider
+                            secondary_provider = None
+                        except AppError:
+                            secondary_provider = None
+                            resp = None
+                    else:
+                        resp = None
+
+                    if resp is None:
+                        final_text = await _run_deterministic_mcp_fallback(
+                            message=message,
+                            extracted=extracted,
+                            ctx=ctx,
+                            updated_constraints=updated_constraints,
+                            authorized_names=authorized_names,
+                            mcp_client=mcp_client,
+                            emit=_emit,
+                            recorded_calls=recorded_calls,
+                            recorded_results=recorded_results,
+                            nav_emitted_this_turn=nav_emitted_this_turn,
+                        )
+                        if final_text:
+                            model_name = "deterministic_mcp_fallback"
+                            break
+                        raise
+                elif _iteration > 0 and recorded_results and exc.code in (
+                    "PROVIDER_RATE_LIMITED",
+                    "PROVIDER_TIMEOUT",
+                    "PROVIDER_UNAVAILABLE",
+                ):
+                    last_rec = recorded_results[-1]
+                    last_name = str(last_rec.get("name") or "")
+                    last_res = last_rec.get("result") or {}
+                    if last_rec.get("is_error"):
+                        final_text = (last_res.get("error") or {}).get("message", "Could not complete that action.")
+                    elif last_name == "add_to_cart":
+                        final_text = f"Added to your cart! Your cart total is **₹{last_res.get('total_rupees', 0)}**."
+                    elif last_name == "update_cart":
+                        final_text = f"Updated your cart! Your cart total is **₹{last_res.get('total_rupees', 0)}**."
+                    elif last_name == "preview_order":
+                        final_text = f"Order preview ready for **{last_res.get('restaurant_name', 'your restaurant')}**: **₹{last_res.get('total_rupees', 0)}**. Please click **Confirm & Place Order** below to place it."
+                    elif last_name == "search_dishes" and (last_res.get("items") or []):
+                        top = last_res["items"][0]
+                        final_text = f"I found **{top.get('name')}** from **{top.get('restaurant_name')}** for **₹{top.get('price_rupees')}** (★ {top.get('rating')})."
+                    else:
+                        final_text = "Done! I've completed that action for you."
+                    break
+                else:
+                    raise
             llm_calls += 1
             provider_latency_ms += resp.latency_ms
             model_name = resp.usage.model
@@ -632,7 +805,17 @@ async def _execute_genie_turn(
                         ctx=ctx,
                         emit=_emit,
                     )
-                    if not nav_emitted_this_turn:
+                    if tc.name in ("add_to_cart", "update_cart"):
+                        await _emit(
+                            "ui_action",
+                            {
+                                "type": "navigate",
+                                "target": "cart",
+                                "route": "/genie",
+                            },
+                        )
+                        nav_emitted_this_turn = True
+                    elif not nav_emitted_this_turn:
                         if tc.name == "get_menu" and isinstance(result_dict.get("restaurant"), dict):
                             rid = result_dict["restaurant"].get("id")
                             if rid:
@@ -646,11 +829,29 @@ async def _execute_genie_turn(
                                 )
                                 nav_emitted_this_turn = True
                         elif (
-                            tc.name in ("search_dishes", "search_restaurants")
+                            tc.name == "search_dishes"
                             and (result_dict.get("items") or [])
                             and extracted.primary_intent != "modify_quantity"
                         ):
-                            q_param = tc.arguments.get("dish_name") or tc.arguments.get("restaurant_name") or ""
+                            top_dish = result_dict["items"][0]
+                            d_id = top_dish.get("id")
+                            r_id = top_dish.get("restaurant_id")
+                            if d_id and r_id:
+                                await _emit(
+                                    "ui_action",
+                                    {
+                                        "type": "navigate",
+                                        "target": "restaurant_menu",
+                                        "route": f"/restaurants/{r_id}?dish={d_id}",
+                                    },
+                                )
+                                nav_emitted_this_turn = True
+                        elif (
+                            tc.name == "search_restaurants"
+                            and (result_dict.get("items") or [])
+                            and extracted.primary_intent != "modify_quantity"
+                        ):
+                            q_param = tc.arguments.get("restaurant_name") or ""
                             c_param = tc.arguments.get("cuisine") or ""
                             from urllib.parse import urlencode
 
@@ -815,7 +1016,7 @@ async def _update_context_and_emit_domain_events(
             ]
 
     if tool_name in ("search_dishes", "get_menu"):
-        items = result_dict.get("items") or []
+        items = (result_dict.get("items") or [])[:5]
         if items:
             ctx["recommended_dishes"] = [
                 {
@@ -833,7 +1034,7 @@ async def _update_context_and_emit_domain_events(
         ctx["cart_id"] = result_dict.get("id")
         ctx["cart_version"] = result_dict.get("version")
         ctx["selected_restaurant_id"] = result_dict.get("restaurant_id")
-        items = result_dict.get("items") or []
+        items = (result_dict.get("items") or [])[:5]
         ctx["selected_dish_ids"] = [i.get("dish_id") for i in items if i.get("dish_id")]
         if items:
             last_item = items[-1]
@@ -888,7 +1089,15 @@ async def _handle_trusted_conversational_approval(
         ctx.pop("pending_approval_state", None)
         ctx["last_order_id"] = order.id
         await emit("order_placed", {"order": order.model_dump(mode="json")})
-        return f"High-value order {order.id} placed for ₹{order.total_rupees}!"
+        await emit(
+            "ui_action",
+            {
+                "type": "navigate",
+                "target": "order_tracking",
+                "route": f"/orders/{order.id}",
+            },
+        )
+        return f"High-value order {order.id} placed for {order.total_rupees} rupees! Opening tracking details."
 
     app1 = order_service.approve_order_first_step(db, user, confirmation_id=confirmation_id)
     if not app1.ready_to_place:
@@ -906,7 +1115,246 @@ async def _handle_trusted_conversational_approval(
     ctx.pop("pending_approval_state", None)
     ctx["last_order_id"] = order.id
     await emit("order_placed", {"order": order.model_dump(mode="json")})
-    return f"Order {order.id} placed! Total: ₹{order.total_rupees}. Estimated delivery: {order.eta_minutes} minutes."
+    await emit(
+        "ui_action",
+        {
+            "type": "navigate",
+            "target": "order_tracking",
+            "route": f"/orders/{order.id}",
+        },
+    )
+    return f"Order {order.id} placed! Total: {order.total_rupees} rupees. Estimated delivery: {order.eta_minutes} minutes. Opening tracking details."
+
+
+async def _run_deterministic_mcp_fallback(
+    *,
+    message: str,
+    extracted: Any,
+    ctx: dict[str, Any],
+    updated_constraints: dict[str, Any],
+    authorized_names: set[str],
+    mcp_client: Any,
+    emit: Callable[[str, dict[str, Any]], Awaitable[None]],
+    recorded_calls: list[dict[str, Any]],
+    recorded_results: list[dict[str, Any]],
+    nav_emitted_this_turn: bool,
+) -> str | None:
+    """Execute bounded deterministic MCP tools when Gemini hits 429/timeout so core journeys never break."""
+    import re as _re
+
+    low = message.lower().strip()
+
+    async def _invoke(tname: str, targs: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+        await emit("tool_start", {"tool_call_id": f"fb_{tname}", "tool": tname})
+        try:
+            hardened = validate_and_harden_tool_call(
+                tname,
+                targs,
+                authorized_tool_names=authorized_names,
+                active_constraints=updated_constraints,
+                bound_cancel_order_id=extracted.cancel_order_id,
+            )
+            res_dict, is_err, t_ms = await mcp_client.call_tool(tname, hardened)
+        except AppError as exc:
+            res_dict, is_err, t_ms = {"error": {"code": exc.code, "message": exc.message}}, True, 0
+        recorded_calls.append({"id": f"fb_{tname}", "name": tname, "arguments": targs})
+        recorded_results.append({"id": f"fb_{tname}", "name": tname, "is_error": is_err, "result": res_dict})
+        if is_err:
+            await emit("tool_error", {"tool_call_id": f"fb_{tname}", "tool": tname, "error": res_dict})
+        else:
+            await emit("tool_end", {"tool_call_id": f"fb_{tname}", "tool": tname, "latency_ms": t_ms})
+            await _update_context_and_emit_domain_events(tool_name=tname, result_dict=res_dict, ctx=ctx, emit=emit)
+        return res_dict, is_err
+
+    if _re.match(r"^(?:hi|hello|hey)(?:\s+genie)?[!.?]*$", low):
+        return (
+            "Hello! I'm Genie, your personal food companion. "
+            "Ask me to find dishes within your diet and budget, open restaurants, view your cart, or track an order."
+        )
+
+    if _re.search(r"\b(?:go\s+idle|idle\s+mode|bye|goodbye|stop\s+listening)\b", low):
+        return "Going idle now. Say 'Hey Genie' or message me whenever you're ready!"
+
+    if "preview" in low or ("confirm" in low and "order" in low):
+        res, err = await _invoke("preview_order", {})
+        if err:
+            return res.get("error", {}).get("message", "Could not generate an order preview.")
+        return f"Order preview ready for {res.get('restaurant_name')}: {res.get('total_rupees')} rupees. Say 'Confirm my order' or click Confirm to place it."
+
+    if "cart" in low or "total" in low:
+        res, err = await _invoke("view_cart", {})
+        if err:
+            return "Could not load your cart."
+        items = res.get("items") or []
+        if not nav_emitted_this_turn:
+            await emit("ui_action", {"type": "navigate", "target": "cart", "route": "/genie"})
+        if not items:
+            return "Your cart is currently empty."
+        return f"Your cart has {len(items)} item(s) totaling {res.get('total_rupees', 0)} rupees."
+
+    if extracted.navigation_target in ("orders", "order_tracking") or "where is my" in low or "track" in low:
+        res, err = await _invoke("get_order_history", {})
+        if err or not (res.get("orders") or []):
+            if not nav_emitted_this_turn:
+                await emit("ui_action", {"type": "navigate", "target": "orders", "route": "/orders"})
+            return "You do not have any orders yet."
+        latest = res["orders"][0]
+        if not nav_emitted_this_turn and latest.get("id"):
+            await emit("ui_action", {"type": "navigate", "target": "order_tracking", "route": f"/orders/{latest['id']}"})
+        return f"Your latest order {latest.get('id')} from {latest.get('restaurant_name')} is currently {latest.get('status')}."
+
+    if extracted.navigation_target in ("profile", "preferences", "addresses"):
+        res, err = await _invoke("get_profile", {})
+        if not nav_emitted_this_turn:
+            await emit("ui_action", {"type": "navigate", "target": extracted.navigation_target, "route": "/profile"})
+        if err:
+            return "Opening your profile."
+        return f"Your saved diet is {res.get('diet')} in {res.get('city') or 'your city'}."
+
+    if extracted.navigation_target == "restaurants" or _re.search(r"\b(?:show|browse|open|list)\s+(?:me\s+)?(?:the\s+)?restaurants?\b", low):
+        res, err = await _invoke("search_restaurants", {})
+        if not nav_emitted_this_turn:
+            await emit("ui_action", {"type": "navigate", "target": "restaurants", "route": "/restaurants"})
+        items = (res or {}).get("items") or []
+        return f"Showing {len(items)} restaurants in your city."
+
+    if _re.search(r"\b(?:show|open|view)\s+(?:me\s+)?(?:that|this)\s+dish\b", low):
+        rec = (ctx.get("recommended_dishes") or [None])[0]
+        did = (rec or {}).get("id") or (ctx.get("app_context") or {}).get("dish_id")
+        rid = (rec or {}).get("restaurant_id") or (ctx.get("app_context") or {}).get("restaurant_id") or ctx.get("selected_restaurant_id")
+        if did and rid:
+            if not nav_emitted_this_turn:
+                await emit("ui_action", {"type": "navigate", "target": "restaurant_menu", "route": f"/restaurants/{rid}?dish={did}"})
+            return f"Showing {(rec or {}).get('name') or 'that dish'} on the restaurant menu."
+        return "Please search for a dish first so I know which dish to show you."
+
+    if extracted.primary_intent == "modify_quantity" or "make it" in low or "add one more" in low:
+        last_item = ctx.get("last_selected_item") or ((ctx.get("current_cart_summary") or {}).get("items") or [None])[0]
+        if not last_item:
+            return "Which dish would you like to adjust? Your cart is empty."
+        new_qty = extracted.quantity_requested or (int(last_item.get("quantity", 1)) + 1)
+        res, err = await _invoke("update_cart", {"dish_id": last_item["dish_id"], "quantity": new_qty})
+        if err:
+            return res.get("error", {}).get("message", "Could not update quantity.")
+        await emit("ui_action", {"type": "navigate", "target": "cart", "route": "/genie"})
+        return f"Updated {last_item.get('dish_name')} quantity to {new_qty}. Total is now {res.get('total_rupees', 0)} rupees."
+
+    if _re.search(r"\b(?:order\s+that|order\s+this|add\s+that|i'll\s+have\s+that|i\s+want\s+this\s+dish)\b", low):
+        target_did = (ctx.get("app_context") or {}).get("dish_id")
+        if not target_did and (ctx.get("recommended_dishes") or []):
+            target_did = ctx["recommended_dishes"][0].get("id")
+        if not target_did:
+            return "Which dish would you like me to add? Please search or select a dish first."
+        res, err = await _invoke("add_to_cart", {"dish_id": target_did, "quantity": extracted.quantity_requested or 1})
+        if err:
+            err_obj = res.get("error") or {}
+            if err_obj.get("code") == "CART_RESTAURANT_CONFLICT":
+                return "Your cart currently has items from another restaurant. Would you like to clear your current cart and add this dish instead?"
+            if err_obj.get("code") == "BUDGET_EXCEEDED":
+                return f"Adding this dish to your existing cart would exceed your active total-cart budget. Would you like to clear your cart or adjust your budget?"
+            return err_obj.get("message", "Could not add that dish to your cart.")
+        await emit("ui_action", {"type": "navigate", "target": "cart", "route": "/genie"})
+        return f"Added to your cart! Current total is {res.get('total_rupees', 0)} rupees."
+
+    if extracted.navigation_target == "restaurant_menu":
+        rid = (ctx.get("app_context") or {}).get("restaurant_id") or ctx.get("selected_restaurant_id")
+        if rid:
+            res, err = await _invoke("get_menu", {"restaurant_id": rid})
+            if not err:
+                rname = (res.get("restaurant") or {}).get("name", rid)
+                items = res.get("items") or []
+                return f"Opened {rname}'s menu with {len(items)} compatible dishes."
+
+    # Default food search (and optional direct "order <dish>" cart add) fallback
+    wants_direct_order = bool(_re.match(r"^\s*(?:order|add|get\s+me)\b", low)) and not extracted.negated_order_placement
+    dish_q = None if getattr(extracted, "is_recommendation", False) else getattr(extracted, "dish_query", None)
+    search_args: dict[str, Any] = {"limit": 1 if getattr(extracted, "is_recommendation", False) else 10}
+    if dish_q:
+        search_args["dish_name"] = dish_q
+
+    budget_rupees = extracted.max_total_rupees or (
+        int(updated_constraints["max_total_paise"]) // 100
+        if updated_constraints.get("max_total_paise")
+        else None
+    )
+    if budget_rupees is not None:
+        search_args["max_price_rupees"] = budget_rupees
+
+    res, err = await _invoke("search_dishes", search_args)
+    if err:
+        return "Could not search the catalogue right now."
+    items = res.get("items") or []
+    if not items and budget_rupees is not None and dish_q:
+        # Distinguish "dish doesn't exist" from "dish exists above active budget"
+        unbounded_res, unbounded_err = await _invoke("search_dishes", {"dish_name": dish_q, "limit": 3})
+        unbounded_items = (unbounded_res or {}).get("items") or [] if not unbounded_err else []
+        if unbounded_items:
+            cheapest = min(unbounded_items, key=lambda x: int(x.get("price_rupees") or 999999))
+            await emit(
+                "ui_action",
+                {
+                    "type": "navigate",
+                    "target": "restaurant_menu",
+                    "route": f"/restaurants/{cheapest['restaurant_id']}?dish={cheapest['id']}",
+                },
+            )
+            return (
+                f"I found **{cheapest['name']}** from **{cheapest.get('restaurant_name', 'this restaurant')}** "
+                f"for **₹{cheapest['price_rupees']}** (★ {cheapest['rating']}), which is above your active **Budget: ₹{budget_rupees}**. "
+                f"Would you like to adjust or clear your budget constraint?"
+            )
+        return f"I couldn't find any eligible **{dish_q}** in your city under your dietary restrictions and **Budget: ₹{budget_rupees}**."
+    if not items:
+        return "I couldn't find a matching dish under your active dietary and budget constraints."
+    top = items[0]
+    eta_txt = f" • ~{top['eta_minutes']} min" if top.get("eta_minutes") else ""
+    rest_txt = f" from **{top['restaurant_name']}**" if top.get("restaurant_name") else ""
+
+    if wants_direct_order:
+        add_res, add_err = await _invoke(
+            "add_to_cart",
+            {"dish_id": top["id"], "quantity": extracted.quantity_requested or 1},
+        )
+        if add_err:
+            err_obj = add_res.get("error") or {}
+            err_code = err_obj.get("code")
+            if not nav_emitted_this_turn:
+                await emit(
+                    "ui_action",
+                    {
+                        "type": "navigate",
+                        "target": "restaurant_menu",
+                        "route": f"/restaurants/{top['restaurant_id']}?dish={top['id']}",
+                    },
+                )
+            if err_code == "CART_RESTAURANT_CONFLICT":
+                return (
+                    f"I found **{top['name']}**{rest_txt} (**₹{top['price_rupees']}** • ★ {top['rating']}{eta_txt}). "
+                    f"Your cart currently has items from another restaurant. Would you like to clear your current cart and add this dish instead?"
+                )
+            if err_code == "BUDGET_EXCEEDED":
+                return (
+                    f"I found **{top['name']}**{rest_txt} (**₹{top['price_rupees']}** • ★ {top['rating']}{eta_txt}), "
+                    f"which fits **Budget: ₹{budget_rupees}** on its own, but adding it to your existing cart would exceed your total-cart budget of **₹{budget_rupees}**. "
+                    f"Would you like to clear your cart or adjust your budget?"
+                )
+            return err_obj.get("message", f"Found **{top['name']}**{rest_txt} for **₹{top['price_rupees']}**, but could not add it to your cart.")
+        await emit("ui_action", {"type": "navigate", "target": "cart", "route": "/genie"})
+        return (
+            f"Added **{top['name']}**{rest_txt} (**₹{top['price_rupees']}** • ★ {top['rating']}{eta_txt}) to your cart. "
+            f"Your cart total is **₹{add_res.get('total_rupees', top['price_rupees'])}**."
+        )
+
+    if not nav_emitted_this_turn:
+        await emit(
+            "ui_action",
+            {
+                "type": "navigate",
+                "target": "restaurant_menu",
+                "route": f"/restaurants/{top['restaurant_id']}?dish={top['id']}",
+            },
+        )
+    return f"I recommend **{top['name']}**{rest_txt} for **₹{top['price_rupees']}** (★ {top['rating']}{eta_txt}). Showing it on the restaurant menu now."
 
 
 def approve_session_order(

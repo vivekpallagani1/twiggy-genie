@@ -32,11 +32,12 @@ def _register_and_add_address(
     client: TestClient, *, diet: str = "veg", allergens: list[str] | None = None
 ) -> tuple[str, dict[str, str]]:
     email = f"phase8-{uuid.uuid4().hex[:10]}@example.com"
+    pw = "StrongPassword123!"
     reg = client.post(
         "/api/auth/register",
         json={
             "email": email,
-            "password": "StrongPassword123!",
+            "password": pw,
             "full_name": "Phase8 User",
             "diet": diet,
             "allergens": allergens or [],
@@ -45,7 +46,9 @@ def _register_and_add_address(
         },
     )
     assert reg.status_code == 201, reg.text
-    token = reg.json()["access_token"]
+    login = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert login.status_code == 200, login.text
+    token = login.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     addr = client.post(
         "/api/addresses",
