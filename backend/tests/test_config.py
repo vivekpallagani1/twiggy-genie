@@ -15,7 +15,7 @@ class TestConfigValidation(unittest.TestCase):
         self.assertEqual(settings.default_delivery_fee_paise, 0)
         self.assertEqual(settings.default_tax_paise, 0)
         self.assertEqual(settings.high_value_threshold_paise, MANDATORY_HIGH_VALUE_THRESHOLD_PAISE)
-        self.assertEqual(settings.db_connect_timeout_seconds, 5)
+        self.assertEqual(settings.db_connect_timeout_seconds, 15)
         self.assertTrue(settings.sqlalchemy_database_url.startswith("postgresql+psycopg://"))
 
     def test_bare_postgresql_url_upgrades_to_psycopg_driver(self) -> None:
